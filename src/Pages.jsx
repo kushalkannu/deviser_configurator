@@ -28,6 +28,7 @@ export function PageView({ page: forced, slug: forcedSlug } = {}) {
   usePageSeo(page?.seo, { title: page?.title, description: page?.excerpt }, settings);
   if (page && page.template === "landing") return <Navigate to="/" replace />;
   if (page && (page.template === "blog" || page.id === settings.blogPageId)) return <BlogList />;
+  if (page && page.template === "about") return <AboutView page={page} />;
   if (!page) {
     return (
       <Frame>
@@ -43,6 +44,86 @@ export function PageView({ page: forced, slug: forcedSlug } = {}) {
         {page.image && <img className="article-img" src={page.image} alt="" />}
         <div className="article-body"><Paragraphs text={page.content} /></div>
       </article>
+    </Frame>
+  );
+}
+
+// Designed About page layout. Content comes from the page's "about" fields (edited in the admin).
+export function AboutView({ page }) {
+  const a = page.about || {};
+  const stats = a.stats || [];
+  const values = a.values || [];
+  const milestones = a.milestones || [];
+  const team = a.team || [];
+  const initials = (n) => (n || "").split(" ").slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  return (
+    <Frame wide>
+      <section className="ab-hero">
+        <span className="ab-kicker">About us</span>
+        <h1>{a.heroTitle}</h1>
+        <p>{a.heroLead}</p>
+      </section>
+
+      {stats.length > 0 && (
+        <section className="ab-stats">
+          {stats.map((s, i) => (
+            <div className="ab-stat" key={i}><b>{s.value}</b><span>{s.label}</span></div>
+          ))}
+        </section>
+      )}
+
+      <section className="ab-split">
+        <div className="ab-mission">
+          <span className="ab-kicker">Why we exist</span>
+          <h2>{a.missionTitle}</h2>
+          <p>{a.missionText}</p>
+        </div>
+        <div className="ab-values">
+          {values.map((v, i) => (
+            <div className="ab-card" key={i}>
+              <span className="ab-num">{String(i + 1).padStart(2, "0")}</span>
+              <h3>{v.title}</h3>
+              <p>{v.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {milestones.length > 0 && (
+        <section className="ab-section">
+          <span className="ab-kicker">Our journey</span>
+          <ol className="ab-timeline">
+            {milestones.map((m, i) => (
+              <li key={i}>
+                <span className="ab-year">{m.year}</span>
+                <p>{m.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {team.length > 0 && (
+        <section className="ab-section">
+          <span className="ab-kicker">Team</span>
+          <h2 className="ab-h2">{a.teamTitle}</h2>
+          <div className="ab-team">
+            {team.map((t, i) => (
+              <div className="ab-member" key={i}>
+                <div className="ab-avatar">{t.image ? <img src={t.image} alt={t.name} /> : initials(t.name)}</div>
+                <h3>{t.name}</h3>
+                <p>{t.role}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="ab-cta">
+        <h2>{a.ctaTitle}</h2>
+        <p>{a.ctaText}</p>
+        <a className="btn" href={a.ctaHref || "/"}>{a.ctaLabel || "Contact us"}</a>
+      </section>
     </Frame>
   );
 }

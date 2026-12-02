@@ -76,6 +76,13 @@ function migrate() {
     content.settings = { ...content.settings, homePageId: content.settings.homePageId || "landing", blogPageId: content.settings.blogPageId || "blog-page" };
     done("homePages");
   }
+  // The About page gets the designed layout (keeps any text already written there)
+  if (!content.migrations?.aboutPage) {
+    const aboutDefault = defs.pages.find((p) => p.id === "about");
+    content.pages = (content.pages || []).map((p) =>
+      p.id === "about" ? { ...p, template: "about", about: p.about || aboutDefault?.about } : p);
+    content.migrations = { ...(content.migrations || {}), aboutPage: true };
+  }
   // Posts saved before authors existed belong to the administrator
   content.posts = (content.posts || []).map((p) => (p.author ? p : { ...p, author: "admin" }));
   for (const p of content.products || []) {

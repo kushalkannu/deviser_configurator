@@ -916,6 +916,7 @@ function contentEdit(type, id) {
       el("p", { class: "description", style: "margin-bottom:8px" }, "Separate paragraphs with a blank line."),
       areaIn(item.content, (v) => { item.content = v; touch(type); }, { rows: 16, class: "wide" })),
     type === "pages" && item.template === "landing" ? landingSections() : null,
+    type === "pages" && item.template === "about" ? aboutEditor(item) : null,
     seoBox(item, type),
     type === "posts" ? postbox("Summary and tags",
       formTable(
@@ -924,7 +925,7 @@ function contentEdit(type, id) {
         ["Date", textIn(item.date, (v) => { item.date = v; touch(type); }, { type: "date", class: "narrow" })])) : null);
   const side = el("div", { class: "side" },
     el("div", { class: "postbox" }, el("h2", { class: "hndle" }, "Publish"), el("div", { class: "inside" },
-      type === "pages" ? el("p", {}, "Template: ", selectIn(item.template || "default", [["default", "Default page"], ["landing", "Home page (landing sections)"], ["blog", "Blog listing"]], (v) => { item.template = v; touch(type); render(); })) : null,
+      type === "pages" ? el("p", {}, "Template: ", selectIn(item.template || "default", [["default", "Default page"], ["about", "About page (designed layout)"], ["landing", "Home page (landing sections)"], ["blog", "Blog listing"]], (v) => { item.template = v; touch(type); render(); })) : null,
       el("p", {}, "Status: ", selectIn(item.status, [["published", "Published"], ["draft", "Draft"]], (v) => { item.status = v; touch(type); })),
       formTable(["Address", slugBox]),
       item.status === "published" ? el("p", { style: "margin-top:8px" }, el("a", { href: "/" + (type === "pages" ? "page" : "blog") + "/" + item.slug, target: "_blank", rel: "noopener" }, "View " + cfg.one.toLowerCase() + " ↗")) : null,
@@ -1534,6 +1535,49 @@ function profilePage() {
       } }, "Update Password"))));
 }
 
+
+// ---------------- About page editor (designed layout) ----------------
+// A small list editor: each row has the given fields, plus add and remove
+function listEditor(list, fields) {
+  const rerender = () => { touch("pages"); render(); };
+  return el("div", {},
+    list.map((row, i) => el("div", { class: "pair-row" },
+      ...fields.map(([f, ph]) => textIn(row[f], (v) => { row[f] = v; touch("pages"); }, { placeholder: ph })),
+      el("button", { class: "link-delete", onclick: () => { list.splice(i, 1); rerender(); } }, "Remove"))),
+    el("p", { style: "margin-top:8px" }, el("button", { class: "button button-small", onclick: () => {
+      list.push(Object.fromEntries(fields.map(([f]) => [f, ""]))); rerender();
+    } }, "Add")));
+}
+function aboutEditor(item) {
+  item.about = item.about || {};
+  const a = item.about;
+  a.stats = a.stats || []; a.values = a.values || []; a.milestones = a.milestones || []; a.team = a.team || [];
+  const mark = () => touch("pages");
+  return el("div", {},
+    el("p", { class: "description", style: "margin-bottom:10px" }, "These fields fill the designed About page layout. Leave a list empty to hide that section."),
+    postbox("Hero",
+      formTable(
+        ["Title", textIn(a.heroTitle, (v) => { a.heroTitle = v; mark(); }, { class: "wide" })],
+        ["Intro", areaIn(a.heroLead, (v) => { a.heroLead = v; mark(); }, { rows: 3, class: "wide" })])),
+    closedBox("Statistics (the number band)", listEditor(a.stats, [["value", "e.g. 120+"], ["label", "e.g. Businesses served"]])),
+    closedBox("Mission and values",
+      formTable(
+        ["Heading", textIn(a.missionTitle, (v) => { a.missionTitle = v; mark(); }, { class: "wide" })],
+        ["Mission text", areaIn(a.missionText, (v) => { a.missionText = v; mark(); }, { rows: 3, class: "wide" })]),
+      el("p", { style: "margin:12px 0 6px;font-weight:600" }, "Values"),
+      listEditor(a.values, [["title", "Title"], ["text", "Description"]])),
+    closedBox("Our journey (timeline)", listEditor(a.milestones, [["year", "Year"], ["text", "What happened"]])),
+    closedBox("Team",
+      formTable(["Heading", textIn(a.teamTitle, (v) => { a.teamTitle = v; mark(); }, { class: "wide" })]),
+      listEditor(a.team, [["name", "Name"], ["role", "Role"]]),
+      el("p", { class: "description" }, "Photos: add an image path in the Website text or upload it through Media, then ask us to link it here.")),
+    closedBox("Call to action",
+      formTable(
+        ["Title", textIn(a.ctaTitle, (v) => { a.ctaTitle = v; mark(); }, { class: "wide" })],
+        ["Text", areaIn(a.ctaText, (v) => { a.ctaText = v; mark(); }, { rows: 2, class: "wide" })],
+        ["Button text", textIn(a.ctaLabel, (v) => { a.ctaLabel = v; mark(); })],
+        ["Button link", textIn(a.ctaHref, (v) => { a.ctaHref = v; mark(); }, { class: "wide" })])));
+}
 
 // ---------------- Enquiries
 function enquiriesPage() {
