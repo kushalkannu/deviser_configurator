@@ -28,7 +28,7 @@ export function PageView({ page: forced, slug: forcedSlug } = {}) {
   usePageSeo(page?.seo, { title: page?.title, description: page?.excerpt }, settings);
   if (page && page.template === "landing") return <Navigate to="/" replace />;
   if (page && (page.template === "blog" || page.id === settings.blogPageId)) return <BlogList />;
-  if (page && page.template === "about") return <AboutView page={page} />;
+  if (page && (page.template === "about" || (page.slug === "about" && page.about))) return <AboutView page={page} />;
   if (!page) {
     return (
       <Frame>
@@ -39,11 +39,18 @@ export function PageView({ page: forced, slug: forcedSlug } = {}) {
   }
   return (
     <Frame>
-      <article>
-        <h1>{page.title}</h1>
-        {page.image && <img className="article-img" src={page.image} alt="" />}
-        <div className="article-body"><Paragraphs text={page.content} /></div>
-      </article>
+      <section className="pg-band">
+        <div className="pg-inner">
+          <span className="pg-kicker">Page</span>
+          <h1>{page.title}</h1>
+        </div>
+      </section>
+      <div className="pg-inner">
+        <article className="pg-card">
+          {page.image && <img className="article-img" src={page.image} alt="" />}
+          <div className="article-body"><Paragraphs text={page.content} /></div>
+        </article>
+      </div>
     </Frame>
   );
 }
@@ -58,71 +65,86 @@ export function AboutView({ page }) {
   const initials = (n) => (n || "").split(" ").slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   return (
     <Frame wide>
-      <section className="ab-hero">
-        <span className="ab-kicker">About us</span>
-        <h1>{a.heroTitle}</h1>
-        <p>{a.heroLead}</p>
+      <section className="ab-band ab-hero-band">
+        <div className="ab-inner">
+          <span className="ab-kicker">About us</span>
+          <h1>{a.heroTitle}</h1>
+          <p>{a.heroLead}</p>
+        </div>
       </section>
 
       {stats.length > 0 && (
-        <section className="ab-stats">
-          {stats.map((s, i) => (
-            <div className="ab-stat" key={i}><b>{s.value}</b><span>{s.label}</span></div>
-          ))}
-        </section>
-      )}
-
-      <section className="ab-split">
-        <div className="ab-mission">
-          <span className="ab-kicker">Why we exist</span>
-          <h2>{a.missionTitle}</h2>
-          <p>{a.missionText}</p>
-        </div>
-        <div className="ab-values">
-          {values.map((v, i) => (
-            <div className="ab-card" key={i}>
-              <span className="ab-num">{String(i + 1).padStart(2, "0")}</span>
-              <h3>{v.title}</h3>
-              <p>{v.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {milestones.length > 0 && (
-        <section className="ab-section">
-          <span className="ab-kicker">Our journey</span>
-          <ol className="ab-timeline">
-            {milestones.map((m, i) => (
-              <li key={i}>
-                <span className="ab-year">{m.year}</span>
-                <p>{m.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {team.length > 0 && (
-        <section className="ab-section">
-          <span className="ab-kicker">Team</span>
-          <h2 className="ab-h2">{a.teamTitle}</h2>
-          <div className="ab-team">
-            {team.map((t, i) => (
-              <div className="ab-member" key={i}>
-                <div className="ab-avatar">{t.image ? <img src={t.image} alt={t.name} /> : initials(t.name)}</div>
-                <h3>{t.name}</h3>
-                <p>{t.role}</p>
-              </div>
+        <section className="ab-band ab-soft">
+          <div className="ab-inner ab-stats">
+            {stats.map((s, i) => (
+              <div className="ab-stat" key={i}><b>{s.value}</b><span>{s.label}</span></div>
             ))}
           </div>
         </section>
       )}
 
-      <section className="ab-cta">
-        <h2>{a.ctaTitle}</h2>
-        <p>{a.ctaText}</p>
-        <a className="btn" href={a.ctaHref || "/"}>{a.ctaLabel || "Contact us"}</a>
+      <section className="ab-band ab-white">
+        <div className="ab-inner ab-split">
+          <div className="ab-mission">
+            <span className="ab-kicker">Why we exist</span>
+            <h2>{a.missionTitle}</h2>
+            <p>{a.missionText}</p>
+          </div>
+          <div className="ab-values">
+            {values.map((v, i) => (
+              <div className="ab-card" key={i}>
+                <span className="ab-num">{String(i + 1).padStart(2, "0")}</span>
+                <h3>{v.title}</h3>
+                <p>{v.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {milestones.length > 0 && (
+        <section className="ab-band ab-soft">
+          <div className="ab-inner">
+            <span className="ab-kicker">Our journey</span>
+            <h2 className="ab-h2">How we got here</h2>
+            <ol className="ab-timeline">
+              {milestones.map((m, i) => (
+                <li key={i}>
+                  <span className="ab-year">{m.year}</span>
+                  <p>{m.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      {team.length > 0 && (
+        <section className="ab-band ab-white">
+          <div className="ab-inner">
+            <span className="ab-kicker">Team</span>
+            <h2 className="ab-h2">{a.teamTitle}</h2>
+            <div className="ab-team">
+              {team.map((t, i) => (
+                <div className="ab-member" key={i}>
+                  <div className="ab-avatar">{t.image ? <img src={t.image} alt={t.name} /> : initials(t.name)}</div>
+                  <h3>{t.name}</h3>
+                  <p>{t.role}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="ab-band ab-dark">
+        <div className="ab-inner">
+          <div className="ab-cta">
+            <h2>{a.ctaTitle}</h2>
+            <p>{a.ctaText}</p>
+            <a className="btn" href={a.ctaHref || "/"}>{a.ctaLabel || "Contact us"}</a>
+          </div>
+        </div>
       </section>
     </Frame>
   );

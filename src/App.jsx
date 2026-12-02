@@ -4,6 +4,7 @@ import { Header, Footer, useReveal } from "./Layout.jsx";
 import { Watch, ProductImage } from "./Visuals.jsx";
 import ProductPage from "./ProductPage.jsx";
 import { PageView, BlogList, PostView } from "./Pages.jsx";
+import { ServicesList, ServiceDetail } from "./Services.jsx";
 import { useContent } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
 
@@ -16,6 +17,8 @@ export default function App() {
       <Route path="/page/:slug" element={<PageView />} />
       <Route path="/blog" element={<BlogList />} />
       <Route path="/blog/:slug" element={<PostView />} />
+      <Route path="/services" element={<ServicesList />} />
+      <Route path="/services/:slug" element={<ServiceDetail />} />
     </Routes>
   );
 }

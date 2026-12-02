@@ -83,6 +83,15 @@ function migrate() {
       p.id === "about" ? { ...p, template: "about", about: p.about || aboutDefault?.about } : p);
     content.migrations = { ...(content.migrations || {}), aboutPage: true };
   }
+  // Add "Services" to the menu once (before Blog)
+  if (!content.migrations?.servicesNav) {
+    content.nav = content.nav || [];
+    if (!content.nav.some((n) => n.href === "/services")) {
+      const blog = content.nav.findIndex((n) => n.href === "/blog");
+      content.nav.splice(blog >= 0 ? blog : content.nav.length, 0, { label: "Services", href: "/services" });
+    }
+    content.migrations = { ...(content.migrations || {}), servicesNav: true };
+  }
   // Posts saved before authors existed belong to the administrator
   content.posts = (content.posts || []).map((p) => (p.author ? p : { ...p, author: "admin" }));
   for (const p of content.products || []) {

@@ -288,6 +288,425 @@ export const POSTS = [
   }
 ];
 
+
+// Services (managed in the admin panel). Placeholder images until real photos are added.
+export const SERVICES = [
+  {
+    "id": "service-01",
+    "title": "Web Development",
+    "slug": "web-development",
+    "status": "published",
+    "category": "Development",
+    "summary": "Fast, secure and scalable websites built for growth.",
+    "overview": "We design and build websites that load quickly, rank well and turn visitors into customers. Every project is built on modern, maintainable code and tested on phones, tablets and desktops before launch.",
+    "image": "/services/web-development.svg",
+    "features": [
+      "Custom website design and development",
+      "Responsive layouts for every screen size",
+      "Fast loading and performance optimisation",
+      "Secure hosting setup and SSL certificates",
+      "Content management training for your team",
+      "Ongoing support and updates"
+    ],
+    "process": [
+      {
+        "title": "Discovery",
+        "text": "We learn your goals, audience and content needs."
+      },
+      {
+        "title": "Design",
+        "text": "We create wireframes and visual designs for your approval."
+      },
+      {
+        "title": "Build",
+        "text": "We develop, test and prepare the website for launch."
+      },
+      {
+        "title": "Launch",
+        "text": "We publish the site and monitor it through the first weeks."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How long does a website take?",
+        "a": "Most business websites take four to eight weeks, depending on content and features."
+      },
+      {
+        "q": "Can I update the website myself?",
+        "a": "Yes. We set up an easy content management system and train your team to use it."
+      }
+    ]
+  },
+  {
+    "id": "service-02",
+    "title": "App Development",
+    "slug": "app-development",
+    "status": "published",
+    "category": "Mobile",
+    "summary": "iOS and Android apps that people enjoy using every day.",
+    "overview": "We build native and cross-platform mobile apps, from simple tools to full commerce and booking platforms. We focus on speed, security and a polished experience on every device.",
+    "image": "/services/app-development.svg",
+    "features": [
+      "iOS and Android app development",
+      "Cross-platform apps from one codebase",
+      "Push notifications and in-app payments",
+      "Backend, database and API development",
+      "App Store and Google Play publishing",
+      "Maintenance and feature updates"
+    ],
+    "process": [
+      {
+        "title": "Idea",
+        "text": "We define the users, the core features and the success measures."
+      },
+      {
+        "title": "Prototype",
+        "text": "We build clickable prototypes so you can test the flow early."
+      },
+      {
+        "title": "Develop",
+        "text": "We build, test and refine the app in short, reviewed stages."
+      },
+      {
+        "title": "Release",
+        "text": "We submit the app to the stores and support the first launch."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How much does an app cost?",
+        "a": "Cost depends on features. We provide a fixed estimate after the discovery stage."
+      },
+      {
+        "q": "Do you publish to the app stores?",
+        "a": "Yes. We handle the submission, review and approval process."
+      }
+    ]
+  },
+  {
+    "id": "service-03",
+    "title": "UI & UX Design",
+    "slug": "ui-ux-design",
+    "status": "published",
+    "category": "Design",
+    "summary": "Interfaces that are easy to understand and a pleasure to use.",
+    "overview": "Good design makes people stay, understand and act. We research how your customers think, design clear journeys and test them with real people before development begins.",
+    "image": "/services/ui-ux-design.svg",
+    "features": [
+      "User research and personas",
+      "Wireframes and interactive prototypes",
+      "Visual design systems and style guides",
+      "Usability testing with real users",
+      "Accessibility checks",
+      "Design handover for developers"
+    ],
+    "process": [
+      {
+        "title": "Research",
+        "text": "We speak with users and review your current analytics."
+      },
+      {
+        "title": "Wireframe",
+        "text": "We map the journeys and layouts on paper and screen."
+      },
+      {
+        "title": "Design",
+        "text": "We create the visual design and interactive prototype."
+      },
+      {
+        "title": "Test",
+        "text": "We test with users and refine before handover."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Do you design for web and mobile?",
+        "a": "Yes. We design responsive websites and native-style mobile interfaces."
+      },
+      {
+        "q": "Will the designs match our brand?",
+        "a": "Yes. We work from your brand guidelines or create a simple style guide for you."
+      }
+    ]
+  },
+  {
+    "id": "service-04",
+    "title": "WordPress & WooCommerce",
+    "slug": "wordpress-woocommerce",
+    "status": "published",
+    "category": "Platforms",
+    "summary": "Flexible WordPress sites and online stores that are simple to manage.",
+    "overview": "WordPress and WooCommerce power a large share of the web. We set up, customise and secure these platforms, including product configurators, custom fields and payment and shipping setup.",
+    "image": "/services/wordpress-woocommerce.svg",
+    "features": [
+      "WordPress theme design and customisation",
+      "WooCommerce store setup and configuration",
+      "Product configurators and custom product fields",
+      "Payment, tax and shipping setup",
+      "Plugin selection and security hardening",
+      "Migration from other platforms"
+    ],
+    "process": [
+      {
+        "title": "Plan",
+        "text": "We agree the store structure, products and payment options."
+      },
+      {
+        "title": "Build",
+        "text": "We set up the theme, products and checkout."
+      },
+      {
+        "title": "Test",
+        "text": "We test orders, payments and emails end to end."
+      },
+      {
+        "title": "Launch",
+        "text": "We go live and train your team to manage the store."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Can you move my existing store?",
+        "a": "Yes. We migrate products, customers and orders from most platforms."
+      },
+      {
+        "q": "Do you offer ongoing maintenance?",
+        "a": "Yes. We keep WordPress, plugins and security updated under a monthly plan."
+      }
+    ]
+  },
+  {
+    "id": "service-05",
+    "title": "Search Engine Optimisation (SEO)",
+    "slug": "seo",
+    "status": "published",
+    "category": "Marketing",
+    "summary": "Get found by the customers who are searching for what you sell.",
+    "overview": "SEO brings steady, qualified traffic from Google without paying for every click. We improve your site's structure, content and technical health, and track the results month by month.",
+    "image": "/services/seo.svg",
+    "features": [
+      "Keyword research and search intent analysis",
+      "On-page optimisation of titles and content",
+      "Technical SEO audits and fixes",
+      "Local SEO and Google Business Profile",
+      "Quality link building",
+      "Monthly reporting and recommendations"
+    ],
+    "process": [
+      {
+        "title": "Audit",
+        "text": "We review your site's technical health, content and rankings."
+      },
+      {
+        "title": "Strategy",
+        "text": "We choose the keywords and pages that matter most."
+      },
+      {
+        "title": "Optimise",
+        "text": "We improve pages, content and technical issues."
+      },
+      {
+        "title": "Measure",
+        "text": "We report progress and adjust the plan each month."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How long until SEO works?",
+        "a": "Most sites see meaningful movement in three to six months, depending on competition."
+      },
+      {
+        "q": "Do you guarantee first place on Google?",
+        "a": "No honest agency can. We focus on measurable improvements in traffic and enquiries."
+      }
+    ]
+  },
+  {
+    "id": "service-06",
+    "title": "Pay-Per-Click (PPC) Advertising",
+    "slug": "ppc-advertising",
+    "status": "published",
+    "category": "Marketing",
+    "summary": "Targeted ads on Google and social media that deliver measurable results.",
+    "overview": "PPC puts your offer in front of people the moment they are looking for it. We plan, launch and manage campaigns that focus your budget on the clicks most likely to become customers.",
+    "image": "/services/ppc-advertising.svg",
+    "features": [
+      "Google Ads search and shopping campaigns",
+      "Paid social advertising on Meta and LinkedIn",
+      "Campaign setup and conversion tracking",
+      "Landing page design and optimisation",
+      "Budget management and bid strategy",
+      "Clear reporting on cost and return"
+    ],
+    "process": [
+      {
+        "title": "Goals",
+        "text": "We set the targets, audiences and budget together."
+      },
+      {
+        "title": "Setup",
+        "text": "We build campaigns, ads and tracking."
+      },
+      {
+        "title": "Launch",
+        "text": "We start the campaigns and watch performance closely."
+      },
+      {
+        "title": "Optimise",
+        "text": "We refine keywords, ads and bids every week."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How much should I spend?",
+        "a": "We recommend a starting budget based on your goals, then adjust it using real results."
+      },
+      {
+        "q": "Will I see results immediately?",
+        "a": "Ads start working as soon as they go live, and performance improves as we optimise."
+      }
+    ]
+  },
+  {
+    "id": "service-07",
+    "title": "E-commerce Marketing",
+    "slug": "ecommerce-marketing",
+    "status": "published",
+    "category": "Marketing",
+    "summary": "Turn store visitors into repeat buyers with proven e-commerce marketing.",
+    "overview": "Traffic is only part of selling online. We improve how shoppers find products, how they buy, and how often they come back, using data from your store to guide every change.",
+    "image": "/services/ecommerce-marketing.svg",
+    "features": [
+      "Product feed optimisation for Google and Meta",
+      "Email and SMS campaigns",
+      "Abandoned cart recovery",
+      "Conversion rate optimisation",
+      "Customer retention programmes",
+      "Sales analytics dashboards"
+    ],
+    "process": [
+      {
+        "title": "Audit",
+        "text": "We review your store's funnel, products and analytics."
+      },
+      {
+        "title": "Plan",
+        "text": "We prioritise the changes with the biggest impact."
+      },
+      {
+        "title": "Run",
+        "text": "We launch campaigns, tests and improvements."
+      },
+      {
+        "title": "Improve",
+        "text": "We measure results and keep refining."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Which platforms do you work with?",
+        "a": "We work with WooCommerce, Shopify and most major e-commerce platforms."
+      },
+      {
+        "q": "Do you run email marketing too?",
+        "a": "Yes. We set up automated flows such as welcome, abandoned cart and post-purchase emails."
+      }
+    ]
+  },
+  {
+    "id": "service-08",
+    "title": "Social Media Marketing",
+    "slug": "social-media-marketing",
+    "status": "published",
+    "category": "Marketing",
+    "summary": "Build a community and a brand that people trust.",
+    "overview": "We plan, create and manage social content that fits each platform and speaks to your customers. Our focus is steady growth, real conversations and content that makes people act.",
+    "image": "/services/social-media-marketing.svg",
+    "features": [
+      "Channel strategy and content planning",
+      "Content calendars and graphic design",
+      "Community management and replies",
+      "Influencer outreach and partnerships",
+      "Monthly performance reports",
+      "Paid social campaigns"
+    ],
+    "process": [
+      {
+        "title": "Strategy",
+        "text": "We choose the platforms and goals that matter for your business."
+      },
+      {
+        "title": "Create",
+        "text": "We plan and design the content calendar."
+      },
+      {
+        "title": "Publish",
+        "text": "We schedule posts and manage conversations."
+      },
+      {
+        "title": "Review",
+        "text": "We report results and adjust the plan."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Which platforms should we use?",
+        "a": "It depends on your customers. We recommend the two or three channels that will bring the best return."
+      },
+      {
+        "q": "Can you manage our existing accounts?",
+        "a": "Yes. We can work with your current accounts and give your team access."
+      }
+    ]
+  },
+  {
+    "id": "service-09",
+    "title": "Content Marketing",
+    "slug": "content-marketing",
+    "status": "published",
+    "category": "Marketing",
+    "summary": "Articles, guides and videos that attract and educate your audience.",
+    "overview": "Helpful content earns trust and search traffic over time. We create articles, guides and videos that answer your customers' questions and move them towards buying from you.",
+    "image": "/services/content-marketing.svg",
+    "features": [
+      "Content strategy and topic planning",
+      "Blog writing and editing",
+      "Video scripts and production",
+      "Lead magnets such as guides and ebooks",
+      "Content distribution and promotion",
+      "Performance tracking"
+    ],
+    "process": [
+      {
+        "title": "Research",
+        "text": "We study your customers' questions and search demand."
+      },
+      {
+        "title": "Plan",
+        "text": "We agree the topics, formats and publishing schedule."
+      },
+      {
+        "title": "Create",
+        "text": "We write, design and produce the content."
+      },
+      {
+        "title": "Promote",
+        "text": "We share the content and track what works."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How often should we publish?",
+        "a": "We usually recommend two to four quality pieces each month, rather than many thin ones."
+      },
+      {
+        "q": "Do you write in our brand voice?",
+        "a": "Yes. We learn your tone from existing material and check every piece before publishing."
+      }
+    ]
+  }
+];
+
 // Everything the site shows, as one object. Admin edits this.
 export function defaultContent() {
   return structuredClone({
@@ -302,6 +721,7 @@ export function defaultContent() {
     features: FEATURES,
     proFeatures: PRO_FEATURES,
     faqs: FAQS.map(([q, a]) => ({ q, a })),
+    services: SERVICES,
     optionSets: OPTION_SETS,
     pages: PAGES,
     posts: POSTS,
