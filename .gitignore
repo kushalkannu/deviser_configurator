@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.log
+# Site content, admin password hash and uploaded photos. Do not commit.
+server/data/*.json
+server/data/*.tmp
+server/uploads/*
+!server/uploads/.gitkeep
+.vite/
