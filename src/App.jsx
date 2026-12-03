@@ -5,6 +5,7 @@ import { Watch, ProductImage } from "./Visuals.jsx";
 import ProductPage from "./ProductPage.jsx";
 import { PageView, BlogList, PostView } from "./Pages.jsx";
 import { ServicesList, ServiceDetail } from "./Services.jsx";
+import { HomeDesign } from "./HomeDesign.jsx";
 import { useContent } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
 
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/page/:slug" element={<PageView />} />
       <Route path="/blog" element={<BlogList />} />
       <Route path="/blog/:slug" element={<PostView />} />
+      <Route path="/smart-configurator" element={<Home />} />
       <Route path="/services" element={<ServicesList />} />
       <Route path="/services/:slug" element={<ServiceDetail />} />
     </Routes>
@@ -39,6 +41,7 @@ function HomeRoute() {
   const { pages, settings } = useContent();
   const page = pages.find((p) => p.id === settings.homePageId && p.status === "published");
   if (!page || page.template === "landing") return <Home />;
+  if (page.template === "design") return <HomeDesign />;
   return <PageView page={page} />;
 }
 

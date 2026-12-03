@@ -191,12 +191,6 @@ export const FAQS = [
 ];
 
 export const NAV = [
-  { label: "How it works", href: "#how" },
-  { label: "Product Demo", href: "#demos" },
-  { label: "Features", href: "#features" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" },
-  { label: "Blog", href: "/blog" },
   { label: "Documentation", href: "https://technodeviser.com/documentation", external: true },
   { label: "My Account", href: "https://technodeviser.com/my-account", external: true },
 ];

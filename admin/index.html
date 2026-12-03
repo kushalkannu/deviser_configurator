@@ -810,6 +810,7 @@ function settingsPage(tab) {
         formTable(
           ["Email", textIn(s.contactEmail, (v) => { s.contactEmail = v; touch("settings"); }, { type: "email" })],
           ["Phone", textIn(s.contactPhone, (v) => { s.contactPhone = v; touch("settings"); })],
+          ["Office hours", textIn(s.officeHours, (v) => { s.officeHours = v; touch("settings"); }), "Shown on the Contact us page."],
           ["Address", areaIn(s.address, (v) => { s.address = v; touch("settings"); }, { rows: 3, class: "wide" }), "One line per part of the address."],
           ["Copyright line", textIn(s.footerText, (v) => { s.footerText = v; touch("settings"); }), "Shown in the bottom bar of the footer."],
           ["Copyright link", textIn(s.footerUrl, (v) => { s.footerUrl = v; touch("settings"); }), "Where the copyright line goes when clicked."])),
@@ -920,6 +921,7 @@ function contentEdit(type, id) {
       areaIn(item.content, (v) => { item.content = v; touch(type); }, { rows: 16, class: "wide" })),
     type === "pages" && item.template === "landing" ? landingSections() : null,
     type === "pages" && item.template === "about" ? aboutEditor(item) : null,
+    type === "pages" && item.template === "design" ? designEditor() : null,
     seoBox(item, type),
     type === "posts" ? postbox("Summary and tags",
       formTable(
@@ -928,7 +930,7 @@ function contentEdit(type, id) {
         ["Date", textIn(item.date, (v) => { item.date = v; touch(type); }, { type: "date", class: "narrow" })])) : null);
   const side = el("div", { class: "side" },
     el("div", { class: "postbox" }, el("h2", { class: "hndle" }, "Publish"), el("div", { class: "inside" },
-      type === "pages" ? el("p", {}, "Template: ", selectIn(item.template || "default", [["default", "Default page"], ["about", "About page (designed layout)"], ["landing", "Home page (landing sections)"], ["blog", "Blog listing"]], (v) => { item.template = v; touch(type); render(); })) : null,
+      type === "pages" ? el("p", {}, "Template: ", selectIn(item.template || "default", [["default", "Default page"], ["contact", "Contact page (form)"], ["design", "Homepage (new design)"], ["about", "About page (designed layout)"], ["landing", "Home page (landing sections)"], ["blog", "Blog listing"]], (v) => { item.template = v; touch(type); render(); })) : null,
       el("p", {}, "Status: ", selectIn(item.status, [["published", "Published"], ["draft", "Draft"]], (v) => { item.status = v; touch(type); })),
       formTable(["Address", slugBox]),
       item.status === "published" ? el("p", { style: "margin-top:8px" }, el("a", { href: "/" + (type === "pages" ? "page" : "blog") + "/" + item.slug, target: "_blank", rel: "noopener" }, "View " + cfg.one.toLowerCase() + " ↗")) : null,
@@ -1647,6 +1649,51 @@ function serviceEdit(id) {
   return el("div", {},
     el("h1", {}, "Edit Service", el("a", { class: "page-title-action", href: "#services", onclick: (e) => { e.preventDefault(); navigate("services"); } }, "← All services")),
     el("div", { class: "edit-layout" }, main, side));
+}
+
+// ---------------- New homepage design editor ----------------
+function designEditor() {
+  const d = draft.homeDesign;
+  const mark = () => touch("homeDesign");
+  const one = (k, label) => [label, textIn(d[k], (v) => { d[k] = v; mark(); }, { class: "wide" })];
+  const long = (k, label) => [label, areaIn(d[k], (v) => { d[k] = v; mark(); }, { rows: 3, class: "wide" })];
+  const lines = (k, label) => [label, areaIn((d[k] || []).join("\n"), (v) => { d[k] = v.split("\n").map((s) => s.trim()).filter(Boolean); mark(); }, { rows: 3, class: "wide", placeholder: "One item per line" })];
+  return el("div", {},
+    el("p", { class: "description", style: "margin-bottom:10px" }, "These fields fill the new homepage design. The layout stays the same; change the words and items here."),
+    postbox("Header and hero",
+      formTable(
+        one("ctaNav", "Header button"),
+        one("eyebrow", "Small label above the title"),
+        one("heroLine1", "Title, line 1"), one("heroLine2", "Title, line 2 (small word)"), one("heroAccent", "Title, highlighted word"),
+        long("heroLead", "Intro paragraph"),
+        one("heroCta", "Main button"), one("heroLink", "Text link"),
+        one("tag1Title", "Floating label 1"), one("tag1Sub", "Label 1 subtext"),
+        one("tag2Title", "Floating label 2"), one("tag2Sub", "Label 2 subtext"),
+        one("tag3Title", "Floating label 3"), one("tag3Sub", "Label 3 subtext"),
+        one("foot1", "Bottom of hero, left"), one("foot2", "Bottom of hero, right")),
+      el("p", { class: "description" }, "The logo, brand name, menu and footer come from Settings and Pages.")),
+    closedBox("Technology strip",
+      formTable(one("techTitle", "Heading"), lines("tech", "Names (one per line)"))),
+    closedBox("Services",
+      formTable(one("servicesEyebrow", "Label"), one("servicesLine1", "Heading, line 1"), one("servicesLine2", "Heading, line 2"), long("servicesLead", "Intro")),
+      el("p", { style: "margin:14px 0 6px;font-weight:600" }, "Service cards"),
+      listEditor(d.services, [["num", "Number label"], ["title", "Title"], ["text", "Text"]], "homeDesign"),
+      el("p", { class: "description" }, "The first card is the large one with the code panel. Its code lines are below."),
+      formTable(lines("editorLines", "Code panel lines"))),
+    closedBox("Product concepts",
+      formTable(one("workEyebrow", "Label"), one("workTitle", "Heading"), long("workLead", "Intro")),
+      el("p", { style: "margin:14px 0 6px;font-weight:600" }, "Projects"),
+      listEditor(d.projects, [["name", "Name"], ["meta", "Description"]], "homeDesign")),
+    closedBox("How we work",
+      formTable(one("processEyebrow", "Label"), one("processLine1", "Heading, line 1"), one("processLine2", "Heading, line 2"), long("processLead", "Intro")),
+      el("p", { style: "margin:14px 0 6px;font-weight:600" }, "Steps"),
+      listEditor(d.steps, [["title", "Step"], ["text", "Description"]], "homeDesign")),
+    closedBox("Contact and footer",
+      formTable(one("contactEyebrow", "Label"), one("contactLine1", "Heading, line 1"), one("contactLine2", "Heading, line 2"),
+        one("contactCta", "Button"), one("contactEmail", "Email for the button"),
+        one("footerTag", "Footer tagline"), one("footerCopy", "Footer copyright")),
+    ),
+    el("p", {}, el("button", { class: "button button-primary", onclick: () => saveKeys(["homeDesign"]) }, "Save Homepage Design")));
 }
 
 // ---------------- Enquiries

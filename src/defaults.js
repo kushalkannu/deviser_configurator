@@ -5,7 +5,7 @@ import { CONFIGS } from "./configs.js";
 
 export const TEXT = {
   navCta: "Get Pro",
-  navCtaHref: "#get",
+  navCtaHref: "https://technodeviser.com/contact-us",
   heroTag: "✨ WordPress & WooCommerce plugin",
   heroTitle: "Deviser Smart Product Configurator",
   heroTitleAccent: "Pro",
@@ -99,7 +99,8 @@ export const SETTINGS = {
   homeTitle: "Deviser Smart Product Configurator Pro – Powerful Products Configuration Made Simple",
   homeDescription: "Let customers build their perfect product with live 2D and 3D visuals, instant pricing and WooCommerce checkout.",
   discourageSearch: false,
-  homePageId: "landing",
+  homePageId: "design-home",
+  officeHours: "Monday to Friday, 9:00 to 18:00",
   blogPageId: "blog-page",
   footerAbout: "Configurator software for product businesses. Let customers design their own products and send their choices straight to you.",
   address: "Techno Deviser\n123 Business Park, Tech Street\nLudhiana, Punjab 141003, India",
@@ -137,6 +138,8 @@ export const OPTION_SETS = [
 ];
 
 export const PAGES = [
+  { id: "contact-page", title: "Contact us", slug: "contact", status: "published", template: "contact", image: "", content: "Have a question about our products or services? Send us a message and our team will reply within one business day.\n\nYou can also reach us by phone or email using the details on this page." },
+  { id: "design-home", title: "Homepage", slug: "home", status: "published", template: "design", image: "", content: "" },
   { id: "landing", title: "Deviser smart product configurator", slug: "deviser-smart-product-configurator", status: "published", template: "landing", image: "", content: "" },
   { id: "blog-page", title: "Blog", slug: "blog", status: "published", template: "blog", image: "", content: "" },
   { id: "about", title: "About us", slug: "about", status: "published", template: "about", image: "", content: "", about: {"heroTitle": "We help product businesses sell smarter", "heroLead": "Techno Deviser builds configurators, pricing tools and WordPress solutions for companies that sell customisable products. We make it simple for customers to design what they want, and for you to receive the order.", "stats": [{"value": "120+", "label": "Businesses served"}, {"value": "8", "label": "Years of experience"}, {"value": "15", "label": "Countries reached"}, {"value": "4.9", "label": "Average client rating"}], "missionTitle": "Our mission", "missionText": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. We believe every customer deserves a clear, accurate way to design a product, and every business deserves tools that make selling it straightforward. Replace this text with your own mission statement.", "values": [{"title": "Customers first", "text": "We design every feature around the person choosing the product."}, {"title": "Clear pricing", "text": "Prices and options are shown up front, with no surprises at checkout."}, {"title": "Built to last", "text": "Our tools are tested, documented and supported for the long term."}, {"title": "Keep it simple", "text": "Powerful features should be easy to set up and easy to change."}], "milestones": [{"year": "2018", "text": "Techno Deviser was founded to help small businesses sell online."}, {"year": "2020", "text": "We released our first WordPress plugin for product configurators."}, {"year": "2023", "text": "3D configurators and multi-step customisation were added."}, {"year": "2026", "text": "The Pro version launched with analytics, PDF specs and WooCommerce integration."}], "teamTitle": "The people behind it", "team": [{"name": "Team Member One", "role": "Founder and CEO"}, {"name": "Team Member Two", "role": "Lead Developer"}, {"name": "Team Member Three", "role": "Design Lead"}], "ctaTitle": "Want to work with us?", "ctaText": "Tell us about your products and we will show you how a configurator can work for your store.", "ctaLabel": "Contact us", "ctaHref": "https://technodeviser.com/contact-us"} },
@@ -707,6 +710,149 @@ export const SERVICES = [
   }
 ];
 
+// Homepage design (the new homepage layout). Edited in Pages > Homepage (new design).
+export const HOME_DESIGN = {
+  "brand": "nexora.",
+  "navLinks": [
+    {
+      "label": "Expertise",
+      "href": "#services"
+    },
+    {
+      "label": "Our work",
+      "href": "#work"
+    },
+    {
+      "label": "Approach",
+      "href": "#process"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
+  ],
+  "ctaNav": "Start a project ↗",
+  "eyebrow": "Independent digital engineering studio",
+  "heroLine1": "Build beyond",
+  "heroLine2": "the",
+  "heroAccent": "expected.",
+  "heroLead": "We design and engineer digital products that solve complex challenges, unlock new possibilities and move businesses forward.",
+  "heroCta": "Let's build something ↗",
+  "heroLink": "Explore our work ↓",
+  "tag1Title": "Intelligent systems",
+  "tag1Sub": "AI & automation",
+  "tag2Title": "System operational",
+  "tag2Sub": "Cloud-native architecture",
+  "tag3Title": "Built to scale",
+  "tag3Sub": "Engineering without limits",
+  "foot1": "Strategy / Design / Engineering",
+  "foot2": "Scroll to explore ↓",
+  "techTitle": "Built with modern technologies",
+  "tech": [
+    "⚛ React",
+    "Next.js",
+    "Node.js",
+    "Python",
+    "aws",
+    "TypeScript"
+  ],
+  "servicesEyebrow": "01 / What we do",
+  "servicesLine1": "Complex problems.",
+  "servicesLine2": "Elegant solutions.",
+  "servicesLead": "From the first line of code to enterprise-scale platforms, we bring the right expertise to every stage.",
+  "services": [
+    {
+      "num": "01 / ENGINEERING",
+      "title": "Custom software development",
+      "text": "Scalable web platforms, SaaS products and enterprise applications built around your business.",
+      "tone": "",
+      "big": true,
+      "art": false
+    },
+    {
+      "num": "02 / INTELLIGENCE",
+      "title": "AI & automation",
+      "text": "Intelligent workflows and AI-powered experiences.",
+      "tone": "lav",
+      "big": false,
+      "art": true
+    },
+    {
+      "num": "03 / EXPERIENCE",
+      "title": "Product design & apps",
+      "text": "Human-centered interfaces and seamless mobile experiences.",
+      "tone": "",
+      "big": false,
+      "art": true
+    },
+    {
+      "num": "04 / INFRASTRUCTURE",
+      "title": "Cloud & DevOps",
+      "text": "Reliable infrastructure and continuous delivery.",
+      "tone": "",
+      "big": false,
+      "art": false
+    },
+    {
+      "num": "05 / EVOLUTION",
+      "title": "Digital transformation",
+      "text": "Modernize legacy systems and connect business operations.",
+      "tone": "lav",
+      "big": false,
+      "art": false
+    }
+  ],
+  "editorLines": [
+    "export async function buildProduct() {",
+    "  const idea = await discover();",
+    "  const product = engineer(idea);",
+    "  return product.scale();",
+    "}"
+  ],
+  "workEyebrow": "02 / Product concepts",
+  "workTitle": "Ideas made tangible.",
+  "workLead": "Explore concept projects demonstrating our approach to digital products and experiences.",
+  "projects": [
+    {
+      "name": "Orbit Analytics",
+      "meta": "SaaS platform · Concept project"
+    },
+    {
+      "name": "Flow Finance",
+      "meta": "Mobile experience · Concept project"
+    }
+  ],
+  "processEyebrow": "03 / How we work",
+  "processLine1": "Clarity at",
+  "processLine2": "every step.",
+  "processLead": "A collaborative process designed to turn uncertainty into measurable progress.",
+  "steps": [
+    {
+      "title": "Discover & define",
+      "text": "Understand your goals, users and technical constraints. Establish a roadmap with clear priorities."
+    },
+    {
+      "title": "Design & prototype",
+      "text": "Translate ideas into interactive experiences and validate the product direction."
+    },
+    {
+      "title": "Develop & test",
+      "text": "Build in iterative releases with code reviews, quality assurance and continuous feedback."
+    },
+    {
+      "title": "Launch & evolve",
+      "text": "Deploy, monitor and improve your product as business needs grow."
+    }
+  ],
+  "contactEyebrow": "04 / Let's collaborate",
+  "contactLine1": "What will we",
+  "contactLine2": "build together?",
+  "contactCta": "Start a conversation ↗",
+  "contactEmail": "hello@example.com",
+  "footerTag": "Digital engineering. Human impact.",
+  "footerCopy": "© 2026 Nexora · Demo website"
+};
+
 // Everything the site shows, as one object. Admin edits this.
 export function defaultContent() {
   return structuredClone({
@@ -722,6 +868,7 @@ export function defaultContent() {
     proFeatures: PRO_FEATURES,
     faqs: FAQS.map(([q, a]) => ({ q, a })),
     services: SERVICES,
+    homeDesign: HOME_DESIGN,
     optionSets: OPTION_SETS,
     pages: PAGES,
     posts: POSTS,

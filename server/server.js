@@ -92,6 +92,23 @@ function migrate() {
     }
     content.migrations = { ...(content.migrations || {}), servicesNav: true };
   }
+  // Add the new homepage and make it the homepage (once)
+  if (!content.migrations?.designHome) {
+    const haveDesign = (content.pages || []).some((p) => p.id === "design-home");
+    if (!haveDesign) content.pages = [...(content.pages || []), ...defs.pages.filter((p) => p.id === "design-home")];
+    content.settings = { ...content.settings, homePageId: "design-home" };
+    content.migrations = { ...(content.migrations || {}), designHome: true };
+  }
+  // Remove the one-page section links from the menu, and add the Contact us page (once)
+  if (!content.migrations?.navClean) {
+    content.nav = (content.nav || []).filter((n) => !String(n.href).startsWith("#"));
+    if (String(content.text.navCtaHref).startsWith("#")) content.text.navCtaHref = defs.text.navCtaHref;
+    content.migrations = { ...(content.migrations || {}), navClean: true };
+  }
+  if (!content.migrations?.contactPage) {
+    if (!(content.pages || []).some((p) => p.id === "contact-page")) content.pages = [...(content.pages || []), ...defs.pages.filter((p) => p.id === "contact-page")];
+    content.migrations = { ...(content.migrations || {}), contactPage: true };
+  }
   // Posts saved before authors existed belong to the administrator
   content.posts = (content.posts || []).map((p) => (p.author ? p : { ...p, author: "admin" }));
   for (const p of content.products || []) {

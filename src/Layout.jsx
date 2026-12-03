@@ -22,10 +22,10 @@ export function useReveal() {
 }
 
 export function Header() {
-  const { text: t, nav, settings: s } = useContent();
+  const { text: t, settings: s } = useContent();
+  const links = useSiteLinks();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const prefix = pathname === "/" ? "" : "/";
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -42,14 +42,10 @@ export function Header() {
             <span></span>
           </button>
           <div className={`l${open ? " open" : ""}`}>
-            {nav.map((item) =>
-              item.external ? (
-                <a key={item.label} href={item.href} target="_blank" rel="noopener">{item.label}</a>
-              ) : (
-                <a key={item.label} href={item.href.startsWith("#") ? prefix + item.href : item.href}>{item.label}</a>
-              )
-            )}
-            <a className="btn sm" href={t.navCtaHref.startsWith("#") ? prefix + t.navCtaHref : t.navCtaHref}>{t.navCta}</a>
+            {links.map((l) => l.external
+              ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener">{l.label}</a>
+              : <Link key={l.href + l.label} to={l.href}>{l.label}</Link>)}
+            <a className="btn sm" href={t.navCtaHref}>{t.navCta}</a>
           </div>
         </nav>
       </div>
@@ -80,13 +76,25 @@ const SOCIAL = [
   ["whatsapp", "WhatsApp", "W"],
 ];
 
+// Site links: Home, Services, every published page, and external menu items. Used by the footer and the homepage header.
+export function useSiteLinks() {
+  const { pages, nav } = useContent();
+  const items = [{ label: "Home", href: "/" }, { label: "Services", href: "/services" }];
+  pages
+    .filter((p) => p.status === "published" && p.template !== "design")
+    .forEach((p) => {
+      const href = p.template === "landing" ? "/smart-configurator" : p.template === "blog" ? "/blog" : "/page/" + p.slug;
+      items.push({ label: p.title, href });
+    });
+  nav.filter((n) => n.external).forEach((n) => items.push({ label: n.label, href: n.href, external: true }));
+  const seen = new Set();
+  return items.filter((i) => (seen.has(i.href) ? false : (seen.add(i.href), true)));
+}
+
 export function Footer() {
   const { settings: s, pages, text: t } = useContent();
   const social = s.social || {};
-  // Footer navigation: Home, then every published page
-  const pageLinks = [{ label: "Home", href: "/" }, ...pages
-    .filter((p) => p.status === "published" && p.template !== "landing")
-    .map((p) => ({ label: p.title, href: p.template === "blog" ? "/blog" : "/page/" + p.slug }))];
+  const pageLinks = useSiteLinks();
   const phoneHref = (s.contactPhone || "").replace(/[^+\d]/g, "");
 
   return (
@@ -108,7 +116,9 @@ export function Footer() {
           <h4>Navigation</h4>
           <ul aria-label="Footer navigation">
             {pageLinks.map((p) => (
-              <li key={p.href + p.label}><Link to={p.href}>{p.label}</Link></li>
+              <li key={p.href + p.label}>
+                {p.external ? <a href={p.href} target="_blank" rel="noopener">{p.label}</a> : <Link to={p.href}>{p.label}</Link>}
+              </li>
             ))}
           </ul>
         </div>

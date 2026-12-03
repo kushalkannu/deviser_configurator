@@ -2,6 +2,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Header, Footer, useReveal } from "./Layout.jsx";
 import { useContent } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
+import { ContactView } from "./Contact.jsx";
 
 // Shared frame: header, content, footer
 function Frame({ children, wide }) {
@@ -26,7 +27,9 @@ export function PageView({ page: forced, slug: forcedSlug } = {}) {
   const slug = forcedSlug || params.slug;
   const page = forced || pages.find((p) => p.slug === slug && p.status === "published");
   usePageSeo(page?.seo, { title: page?.title, description: page?.excerpt }, settings);
-  if (page && page.template === "landing") return <Navigate to="/" replace />;
+  if (page && page.template === "landing") return <Navigate to="/smart-configurator" replace />;
+  if (page && page.template === "design") return <Navigate to="/" replace />;
+  if (page && page.template === "contact") return <ContactView page={page} />;
   if (page && (page.template === "blog" || page.id === settings.blogPageId)) return <BlogList />;
   if (page && (page.template === "about" || (page.slug === "about" && page.about))) return <AboutView page={page} />;
   if (!page) {
