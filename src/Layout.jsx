@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useContent } from "./content.jsx";
 
-// Adds the "in" class to .rv and .chart elements once they scroll into view
+// Reveals sections as they scroll into view
 export function useReveal() {
   useEffect(() => {
     const els = document.querySelectorAll(".rv, .chart");
@@ -21,51 +21,33 @@ export function useReveal() {
   });
 }
 
-export function Header() {
-  const { text: t, settings: s } = useContent();
-  const links = useSiteLinks();
+// Header: the homepage header design, used on every page. Menu and button come from the admin.
+export function SiteHeader() {
+  const { headerMenu, settings: s } = useContent();
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-
-  useEffect(() => setOpen(false), [pathname]);
-
+  const logo = s.logoUrl
+    ? <img src={s.logoUrl} alt={s.brandName} style={{ height: 36, width: "auto" }} />
+    : <>{s.brandName}<span style={{ color: "#285bd6" }}>{s.brandAccent}</span></>;
   return (
-    <header>
-      <div className="wrap">
+    <div className="nx-home nx-site-header" style={{ display: "contents" }}>
+      <header>
         <nav>
-          <Link to="/" className="logo">
-            {s.logoUrl ? <img src={s.logoUrl} alt={s.brandName} style={{ height: 36, width: "auto" }} /> : <>{s.brandName}<span>{s.brandAccent}</span></>}
-          </Link>
-          <button className={`menubtn${open ? " open" : ""}`} aria-label="Open menu" onClick={() => setOpen((o) => !o)}>
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-          <div className={`l${open ? " open" : ""}`}>
-            {links.map((l) => l.external
-              ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener">{l.label}</a>
-              : <Link key={l.href + l.label} to={l.href}>{l.label}</Link>)}
-            <a className="btn sm" href={t.navCtaHref}>{t.navCta}</a>
+          <Link className="brand" to="/"><span className="mark"><i></i><i></i><i></i><i></i></span>{logo}</Link>
+          <div className={`navlinks${open ? " open" : ""}`} id="site-nav">
+            {headerMenu.map((item) => item.external
+              ? <a key={item.href + item.label} href={item.href} target="_blank" rel="noopener" onClick={() => setOpen(false)}>{item.label}</a>
+              : <Link key={item.href + item.label} to={item.href} onClick={() => setOpen(false)}>{item.label}</Link>)}
           </div>
+          <a className="pill navcta" href={s.headerCtaHref}>{s.headerCtaLabel}</a>
+          <button className="menu" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((o) => !o)}>Menu ☰</button>
         </nav>
-      </div>
-      <Progress />
-    </header>
+      </header>
+    </div>
   );
 }
 
-function Progress() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const onScroll = () => {
-      const max = document.body.scrollHeight - window.innerHeight;
-      if (ref.current) ref.current.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return <div className="prog" ref={ref} />;
-}
+// Pages use the name Header; it is the same component
+export const Header = SiteHeader;
 
 const SOCIAL = [
   ["facebook", "Facebook", "f"],
@@ -76,25 +58,10 @@ const SOCIAL = [
   ["whatsapp", "WhatsApp", "W"],
 ];
 
-// Site links: Home, Services, every published page, and external menu items. Used by the footer and the homepage header.
-export function useSiteLinks() {
-  const { pages, nav } = useContent();
-  const items = [{ label: "Home", href: "/" }, { label: "Services", href: "/services" }];
-  pages
-    .filter((p) => p.status === "published" && p.template !== "design")
-    .forEach((p) => {
-      const href = p.template === "landing" ? "/smart-configurator" : p.template === "blog" ? "/blog" : "/page/" + p.slug;
-      items.push({ label: p.title, href });
-    });
-  nav.filter((n) => n.external).forEach((n) => items.push({ label: n.label, href: n.href, external: true }));
-  const seen = new Set();
-  return items.filter((i) => (seen.has(i.href) ? false : (seen.add(i.href), true)));
-}
-
+// Footer: menu, contact and call to action all come from the admin
 export function Footer() {
-  const { settings: s, pages, text: t } = useContent();
+  const { settings: s, footerMenu } = useContent();
   const social = s.social || {};
-  const pageLinks = useSiteLinks();
   const phoneHref = (s.contactPhone || "").replace(/[^+\d]/g, "");
 
   return (
@@ -113,9 +80,9 @@ export function Footer() {
         </div>
 
         <div className="ft-col">
-          <h4>Navigation</h4>
-          <ul aria-label="Footer navigation">
-            {pageLinks.map((p) => (
+          <h4>{s.footerNavTitle}</h4>
+          <ul>
+            {footerMenu.map((p) => (
               <li key={p.href + p.label}>
                 {p.external ? <a href={p.href} target="_blank" rel="noopener">{p.label}</a> : <Link to={p.href}>{p.label}</Link>}
               </li>
@@ -124,7 +91,7 @@ export function Footer() {
         </div>
 
         <div className="ft-col">
-          <h4>Contact us</h4>
+          <h4>{s.footerContactTitle}</h4>
           <ul className="ft-contact">
             {s.address && <li><span aria-hidden="true">📍</span><span style={{ whiteSpace: "pre-line" }}>{s.address}</span></li>}
             {s.contactPhone && <li><span aria-hidden="true">📞</span><a href={"tel:" + phoneHref}>{s.contactPhone}</a></li>}
@@ -133,9 +100,9 @@ export function Footer() {
         </div>
 
         <div className="ft-col">
-          <h4>Get started</h4>
-          <p className="ft-note">Try the configurator on the demo pages, or buy the Pro version for your store.</p>
-          <a className="btn sm" href={t.ctaPrimaryHref}>{t.ctaPrimary}</a>
+          <h4>{s.footerCtaTitle}</h4>
+          <p className="ft-note">{s.footerCtaText}</p>
+          <a className="btn sm" href={s.footerCtaHref}>{s.footerCtaLabel}</a>
         </div>
       </div>
 

@@ -9,7 +9,7 @@ h2{font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:0 0 12px;font-weight
 h3{font-size:18px;margin:0 0 6px;font-weight:600}
 .grad{background:linear-gradient(90deg,var(--pri),var(--acc),var(--cy),var(--pri));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:250%;animation:sh 6s linear infinite}
 @keyframes sh{to{background-position:250% 0}}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{top:env(safe-area-inset-top,0px);z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:30}
 nav{display:flex;align-items:center;justify-content:space-between;height:68px}
 .logo{font-weight:700;font-size:20px;letter-spacing:-.01em}.logo span{color:var(--pri)}
@@ -649,3 +649,34 @@ footer{background:var(--soft);color:var(--mute);padding:34px 0;font-size:14px;te
 
 /* Homepage hero: the bottom strip is a short row, not a second 690px hero block */
 .nx-home .hero .herofoot{min-height:0;display:flex;justify-content:space-between;align-items:center;gap:15px;padding:20px 0;grid-template-columns:none}
+
+/* ---------- 404 page ---------- */
+.nf-main{width:100%;overflow:hidden}
+.nf-band{width:100vw;position:relative;left:50%;transform:translateX(-50%);padding:90px 0}
+.nf-inner{max-width:1160px;margin:0 auto;padding:0 20px}
+.nf-hero{background:linear-gradient(135deg,#eef3ff 0%,#f6f1ff 60%,#ffffff 100%);text-align:center;padding:110px 0 100px;border-bottom:1px solid var(--line)}
+.nf-hero .nf-inner{max-width:720px}
+.nf-code{display:block;font-size:clamp(96px,16vw,190px);font-weight:800;line-height:1;background:linear-gradient(90deg,var(--pri),var(--acc),var(--cy));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.04em}
+.nf-hero h1{font-size:clamp(30px,4.4vw,46px);margin:14px 0 14px;color:var(--ink)}
+.nf-hero p{color:var(--mute);font-size:17px;line-height:1.7;margin:0 0 28px}
+.nf-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.nf-soft{background:linear-gradient(180deg,#f5f7ff 0%,#f9f7ff 100%)}
+.nf-kicker{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--pri);font-weight:700;margin-bottom:10px}
+.nf-h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 28px;color:var(--ink)}
+.nf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.nf-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;color:var(--ink);transition:.3s;display:flex;flex-direction:column;gap:8px}
+.nf-card:hover{transform:translateY(-5px);border-color:var(--pri);box-shadow:0 18px 40px rgba(47,91,255,.12);color:var(--ink)}
+.nf-card h3{margin:0;font-size:18px}
+.nf-card p{margin:0;color:var(--mute);font-size:14px;line-height:1.6}
+.nf-card span{margin-top:auto;padding-top:8px;color:var(--pri);font-weight:600;font-size:14px}
+@media(max-width:900px){.nf-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.nf-grid{grid-template-columns:1fr}.nf-hero{padding:70px 0 70px}.nf-band{padding:60px 0}}
+
+/* ---------- One container width on every page (same as the homepage) ---------- */
+.wrap,.sv-main,.sv-inner,.ab-inner,.ct-inner,.nf-inner,.pg-inner,.article,.article.wide,.ct-main{width:min(1320px,92%);max-width:none;margin-left:auto;margin-right:auto}
+.wrap,.sv-inner,.ab-inner,.ct-inner,.nf-inner,.pg-inner{padding-left:0;padding-right:0}
+.sv-main{padding-left:0;padding-right:0;padding-top:48px}
+.article{padding-left:0;padding-right:0}
+.article.wide{max-width:none}
+.ct-main{width:100%}
+.ct-main .ct-inner,.nf-main .nf-inner,.ab-band .ab-inner,.sv-band .sv-inner{width:min(1320px,92%)}

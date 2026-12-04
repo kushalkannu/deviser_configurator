@@ -101,6 +101,14 @@ export const SETTINGS = {
   discourageSearch: false,
   homePageId: "design-home",
   officeHours: "Monday to Friday, 9:00 to 18:00",
+  headerCtaLabel: "Start a project ↗",
+  headerCtaHref: "https://technodeviser.com/contact-us",
+  footerNavTitle: "Navigation",
+  footerContactTitle: "Contact us",
+  footerCtaTitle: "Get started",
+  footerCtaText: "Try the configurator on the demo pages, or buy the Pro version for your store.",
+  footerCtaLabel: "Buy Pro Version",
+  footerCtaHref: "https://technodeviser.com/contact-us",
   blogPageId: "blog-page",
   footerAbout: "Configurator software for product businesses. Let customers design their own products and send their choices straight to you.",
   address: "Techno Deviser\n123 Business Park, Tech Street\nLudhiana, Punjab 141003, India",
@@ -853,6 +861,26 @@ export const HOME_DESIGN = {
   "footerCopy": "© 2026 Nexora · Demo website"
 };
 
+// Header and footer menus (managed in Pages > Header & Footer)
+export const HEADER_MENU = [
+  { label: "Home", href: "/" },
+  { label: "Services", href: "/services" },
+  { label: "Deviser smart product configurator", href: "/smart-configurator" },
+  { label: "Blog", href: "/blog" },
+  { label: "About us", href: "/page/about" },
+  { label: "Contact us", href: "/page/contact" },
+  { label: "Documentation", href: "https://technodeviser.com/documentation", external: true },
+  { label: "My Account", href: "https://technodeviser.com/my-account", external: true },
+];
+export const FOOTER_MENU = [
+  { label: "Home", href: "/" },
+  { label: "Services", href: "/services" },
+  { label: "Deviser smart product configurator", href: "/smart-configurator" },
+  { label: "Blog", href: "/blog" },
+  { label: "About us", href: "/page/about" },
+  { label: "Contact us", href: "/page/contact" },
+];
+
 // Everything the site shows, as one object. Admin edits this.
 export function defaultContent() {
   return structuredClone({
@@ -869,6 +897,8 @@ export function defaultContent() {
     faqs: FAQS.map(([q, a]) => ({ q, a })),
     services: SERVICES,
     homeDesign: HOME_DESIGN,
+    headerMenu: HEADER_MENU,
+    footerMenu: FOOTER_MENU,
     optionSets: OPTION_SETS,
     pages: PAGES,
     posts: POSTS,

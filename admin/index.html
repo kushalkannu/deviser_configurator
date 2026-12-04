@@ -343,7 +343,7 @@ const MENU = [
   { id: "services", label: "Services", hash: "services", perm: "content", children: [["All Services", "services"], ["Add New", "services/new"]] },
   { id: "media", label: "Media", hash: "media", perm: "media-upload" },
   { id: "library", label: "Option Library", hash: "library", perm: "content", children: [["All option sets", "library"], ["Add New", "library/new"]] },
-  { id: "menu", label: "Navigation Menu", hash: "menu", perm: "content" },
+  { id: "menu", label: "Header & Footer", hash: "menu", perm: "content" },
   { id: "enquiries", label: "Enquiries", hash: "enquiries", perm: "enquiries", badge: true },
   { id: "users", label: "Users", hash: "users", perm: "users", children: [["All Users", "users"], ["Add New", "users/new"]] },
   { id: "tools", label: "Tools", hash: "tools", perm: "tools" },
@@ -762,28 +762,45 @@ function textBody() {
 }
 
 // ---------------- Navigation menu ----------------
-function menuPage() {
-  const nav = draft.nav;
-  const rerender = () => { touch("nav"); render(); };
+function menuItemsEditor(list, key) {
+  const rerender = () => { touch(key); render(); };
   return el("div", {},
-    pageTitle("Navigation Menu"),
-    postbox("Menu links",
-      el("table", { class: "wp-list" },
-        el("thead", {}, el("tr", {}, el("th", {}, "Label"), el("th", {}, "Link (#section or full address)"), el("th", { style: "width:110px" }, "Opens in new tab"), el("th", { style: "width:120px" }, ""))),
-        el("tbody", {}, nav.map((n, i) => el("tr", {},
-          el("td", {}, textIn(n.label, (v) => { n.label = v; touch("nav"); })),
-          el("td", {}, textIn(n.href, (v) => { n.href = v; touch("nav"); })),
-          el("td", {}, checkIn(n.external, "", (v) => { n.external = v; touch("nav"); })),
-          el("td", { class: "nowrap" },
-            el("button", { class: "button button-small icon", onclick: () => { if (i > 0) { [nav[i - 1], nav[i]] = [nav[i], nav[i - 1]]; rerender(); } } }, "↑"), " ",
-            el("button", { class: "button button-small icon", onclick: () => { if (i < nav.length - 1) { [nav[i + 1], nav[i]] = [nav[i], nav[i + 1]]; rerender(); } } }, "↓"), " ",
-            el("button", { class: "link-delete", onclick: () => { nav.splice(i, 1); rerender(); } }, "Remove")))))),
-      el("p", { style: "margin-top:10px" }, el("button", { class: "button", onclick: () => { nav.push({ label: "New link", href: "#" }); rerender(); } }, "Add link"))),
-    postbox("Menu button",
+    list.length
+      ? el("table", { class: "wp-list" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Label"), el("th", {}, "Link"), el("th", { style: "width:110px" }, "New tab"), el("th", { style: "width:120px" }, "Order"), el("th", { style: "width:80px" }, ""))),
+          el("tbody", {}, list.map((n, i) => el("tr", {},
+            el("td", {}, textIn(n.label, (v) => { n.label = v; touch(key); })),
+            el("td", {}, textIn(n.href, (v) => { n.href = v; touch(key); }, { placeholder: "/services or https://…" })),
+            el("td", {}, checkIn(n.external, "", (v) => { n.external = v; touch(key); })),
+            el("td", { class: "nowrap" },
+              el("button", { class: "button button-small icon", onclick: () => { if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; rerender(); } } }, "↑"), " ",
+              el("button", { class: "button button-small icon", onclick: () => { if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; rerender(); } } }, "↓")),
+            el("td", {}, el("button", { class: "link-delete", onclick: () => { list.splice(i, 1); rerender(); } }, "Remove"))))))
+      : emptyBox("No links yet."),
+    el("p", { style: "margin-top:10px" }, el("button", { class: "button button-small", onclick: () => { list.push({ label: "New link", href: "/" }); rerender(); } }, "Add link")));
+}
+function menuPage() {
+  const s = draft.settings;
+  const mark = () => touch("settings");
+  return el("div", {},
+    pageTitle("Header & Footer"),
+    el("p", { class: "description" }, "Choose the links and text shown in the header and footer on every page. Internal links start with / (for example /services). External links start with https://."),
+    postbox("Header menu", menuItemsEditor(draft.headerMenu, "headerMenu")),
+    postbox("Header button",
       formTable(
-        ["Button text", textIn(draft.text.navCta, (v) => { draft.text.navCta = v; touch("text"); })],
-        ["Button link", textIn(draft.text.navCtaHref, (v) => { draft.text.navCtaHref = v; touch("text"); })])),
-    el("p", {}, el("button", { class: "button button-primary", onclick: () => saveKeys(["nav", "text"]) }, "Save Menu")));
+        ["Button text", textIn(s.headerCtaLabel, (v) => { s.headerCtaLabel = v; mark(); })],
+        ["Button link", textIn(s.headerCtaHref, (v) => { s.headerCtaHref = v; mark(); }, { class: "wide" })])),
+    postbox("Footer menu", menuItemsEditor(draft.footerMenu, "footerMenu")),
+    postbox("Footer text",
+      formTable(
+        ["Menu heading", textIn(s.footerNavTitle, (v) => { s.footerNavTitle = v; mark(); })],
+        ["Contact heading", textIn(s.footerContactTitle, (v) => { s.footerContactTitle = v; mark(); })],
+        ["Call-to-action heading", textIn(s.footerCtaTitle, (v) => { s.footerCtaTitle = v; mark(); })],
+        ["Call-to-action text", areaIn(s.footerCtaText, (v) => { s.footerCtaText = v; mark(); }, { rows: 2, class: "wide" })],
+        ["Button text", textIn(s.footerCtaLabel, (v) => { s.footerCtaLabel = v; mark(); })],
+        ["Button link", textIn(s.footerCtaHref, (v) => { s.footerCtaHref = v; mark(); }, { class: "wide" })]),
+      el("p", { class: "description" }, "Address, phone, email, about text and social links are in Settings > Contact & Footer.")),
+    el("p", {}, el("button", { class: "button button-primary", onclick: () => saveKeys(["headerMenu", "footerMenu", "settings"]) }, "Save Header & Footer")));
 }
 
 // ---------------- Settings (tabbed) ----------------
@@ -1662,7 +1679,6 @@ function designEditor() {
     el("p", { class: "description", style: "margin-bottom:10px" }, "These fields fill the new homepage design. The layout stays the same; change the words and items here."),
     postbox("Header and hero",
       formTable(
-        one("ctaNav", "Header button"),
         one("eyebrow", "Small label above the title"),
         one("heroLine1", "Title, line 1"), one("heroLine2", "Title, line 2 (small word)"), one("heroAccent", "Title, highlighted word"),
         long("heroLead", "Intro paragraph"),

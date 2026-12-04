@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Footer, useSiteLinks } from "./Layout.jsx";
+import { Footer, SiteHeader } from "./Layout.jsx";
 import { useContent } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
 
 // The new homepage. Layout and styles follow the approved design; text comes from the homepage design settings.
 export function HomeDesign() {
   const { homeDesign: c, settings, text: t } = useContent();
-  const links = useSiteLinks();
   usePageSeo(undefined, { title: `${settings.brandName} ${settings.brandAccent}`, description: c.heroLead }, settings);
   const root = useRef(null);
   const visual = useRef(null);
   const stack = useRef(null);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const scope = root.current;
@@ -47,20 +45,8 @@ export function HomeDesign() {
 
   return (
     <>
+      <SiteHeader />
       <div className="nx-home" ref={root}>
-        <header>
-          <nav>
-            <Link className="brand" to="/"><span className="mark"><i></i><i></i><i></i><i></i></span>{logo}</Link>
-            <div className={`navlinks${menuOpen ? " open" : ""}`} id="nav">
-              {links.map((l) => l.external
-                ? <a key={l.href + l.label} href={l.href} target="_blank" rel="noopener" onClick={() => setMenuOpen(false)}>{l.label}</a>
-                : <Link key={l.href + l.label} to={l.href} onClick={() => setMenuOpen(false)}>{l.label}</Link>)}
-            </div>
-            <a className="pill navcta" href={t.ctaPrimaryHref}>{c.ctaNav}</a>
-            <button className="menu" aria-expanded={menuOpen} aria-controls="nav" onClick={() => setMenuOpen((o) => !o)}>Menu ☰</button>
-          </nav>
-        </header>
-
         <main id="home">
           <div className="hero">
             <div className="wrap">

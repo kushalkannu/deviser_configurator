@@ -213,15 +213,27 @@ function need(req, res, perm) {
 }
 
 // ---------- Media ----------
+// Every image in the public folder (products, services and anything added later), plus uploads
+function walkImages(dir, base = "") {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir)) {
+    if (f.startsWith(".")) continue;
+    const full = path.join(dir, f);
+    const rel = base ? base + "/" + f : f;
+    const st = fs.statSync(full);
+    if (st.isDirectory()) out.push(...walkImages(full, rel));
+    else if (IMAGE_TYPES[path.extname(f).toLowerCase()]) out.push({ rel, full, st });
+  }
+  return out;
+}
 function listMedia() {
   const items = [];
-  for (const src of [{ dir: UPLOAD_DIR, prefix: "/uploads/", source: "Uploaded" }, { dir: BUILT_IN_DIR, prefix: "/products/", source: "Built-in" }]) {
-    if (!fs.existsSync(src.dir)) continue;
-    for (const f of fs.readdirSync(src.dir)) {
-      if (f.startsWith(".") || !IMAGE_TYPES[path.extname(f).toLowerCase()]) continue;
-      const st = fs.statSync(path.join(src.dir, f));
-      items.push({ url: src.prefix + f, name: f, size: st.size, date: st.mtime.toISOString(), source: src.source });
-    }
+  for (const f of walkImages(PUBLIC_DIR)) {
+    items.push({ url: "/" + f.rel, name: path.basename(f.rel), size: f.st.size, date: f.st.mtime.toISOString(), source: "Built-in" });
+  }
+  for (const f of walkImages(UPLOAD_DIR)) {
+    items.push({ url: "/uploads/" + f.rel, name: f.rel, size: f.st.size, date: f.st.mtime.toISOString(), source: "Uploaded" });
   }
   return items;
 }
@@ -239,6 +251,7 @@ function usesOf(url) {
     if ((m = p.match(/^products\[(\d+)\]\.img$/))) return `Product: ${content.products[m[1]]?.name || "?"} (featured image)`;
     if ((m = p.match(/^pages\[(\d+)\]\.image$/))) return `Page: ${content.pages[m[1]]?.title || "?"} (featured image)`;
     if ((m = p.match(/^posts\[(\d+)\]\.image$/))) return `Post: ${content.posts[m[1]]?.title || "?"} (featured image)`;
+    if ((m = p.match(/^services\[(\d+)\]\.image$/))) return `Service: ${content.services[m[1]]?.title || "?"} (image)`;
     if (p === "settings.logoUrl") return "Site logo";
     return p;
   });
@@ -533,6 +546,18 @@ async function api(req, res, url) {
   return sendJson(res, 404, { error: "Not found" });
 }
 
+// Addresses the website knows about. Anything else gets the 404 page with a 404 status.
+function isKnownPath(raw) {
+  const p = raw.replace(/\/+$/, "") || "/";
+  if (p === "/" || p === "/services" || p === "/blog" || p === "/smart-configurator" || p === "/demo/smart-watch") return true;
+  let m;
+  if ((m = p.match(/^\/services\/([^/]+)$/))) return (content.services || []).some((s) => s.slug === m[1] && s.status === "published");
+  if ((m = p.match(/^\/blog\/([^/]+)$/))) return (content.posts || []).some((x) => x.slug === m[1] && x.status === "published");
+  if ((m = p.match(/^\/page\/([^/]+)$/))) return (content.pages || []).some((x) => x.slug === m[1] && x.status === "published");
+  if ((m = p.match(/^\/demo\/([^/]+)$/))) return (content.products || []).some((x) => x.slug === m[1]);
+  return false;
+}
+
 // ---------- Website and files ----------
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
@@ -565,7 +590,13 @@ async function handle(req, res) {
     if (file) return sendFile(res, file);
   }
   const index = path.join(DIST, "index.html");
-  if (fs.existsSync(index)) return sendFile(res, index);
+  if (fs.existsSync(index)) {
+    if (!isKnownPath(p)) {
+      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+      return fs.createReadStream(index).pipe(res);
+    }
+    return sendFile(res, index);
+  }
   res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("The site has not been built yet. Run: npm run build\nThe admin panel is at /admin");
 }
