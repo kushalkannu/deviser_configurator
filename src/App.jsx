@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Link, Navigate, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { Header, Footer, useReveal } from "./Layout.jsx";
 import { Watch, ProductImage } from "./Visuals.jsx";
@@ -6,6 +6,22 @@ import ProductPage from "./ProductPage.jsx";
 import { PageView, BlogList, PostView } from "./Pages.jsx";
 import { ServicesList, ServiceDetail } from "./Services.jsx";
 import { HomeDesign } from "./HomeDesign.jsx";
+import { NotFound } from "./NotFound.jsx";
+
+// Pages live at /slug (for example /about)
+function SlugPage() {
+  const { slug } = useParams();
+  const { pages } = useContent();
+  const page = pages.find((p) => p.slug === slug && p.status === "published");
+  if (!page) return <NotFound />;
+  return <PageView page={page} />;
+}
+// Old addresses (/page/about) go to the new one (/about)
+function OldPageRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={"/" + slug} replace />;
+}
+import { ShopList, CheckoutPage, OrderPage, CartRedirect, WishlistPage } from "./Shop.jsx";
 import { useContent } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
 
@@ -15,10 +31,17 @@ export default function App() {
       <Route path="/" element={<HomeRoute />} />
       <Route path="/demo/smart-watch" element={<ProductPage fixedSlug="watch" />} />
       <Route path="/demo/:slug" element={<ProductPage />} />
-      <Route path="/page/:slug" element={<PageView />} />
+      <Route path="*" element={<NotFound />} />
+      <Route path="/page/:slug" element={<OldPageRedirect />} />
+      <Route path="/:slug" element={<SlugPage />} />
       <Route path="/blog" element={<BlogList />} />
       <Route path="/blog/:slug" element={<PostView />} />
       <Route path="/smart-configurator" element={<Home />} />
+      <Route path="/shop" element={<ShopList />} />
+      <Route path="/cart" element={<CartRedirect />} />
+      <Route path="/wishlist" element={<WishlistPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/order/:id" element={<OrderPage />} />
       <Route path="/services" element={<ServicesList />} />
       <Route path="/services/:slug" element={<ServiceDetail />} />
     </Routes>

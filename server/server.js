@@ -8,6 +8,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { defaultContent } from "../src/defaults.js";
+import { unitPrice, describeSel } from "../src/pricing.js";
+import { smtpSend } from "./mail.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "server", "data");
@@ -33,8 +35,8 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 
 // What each role may do
 const CAN = {
-  administrator: ["content", "posts", "media-upload", "media-delete", "enquiries", "settings", "users", "tools", "profile"],
-  editor: ["content", "posts", "media-upload", "media-delete", "enquiries", "profile"],
+  administrator: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "settings", "users", "tools", "profile"],
+  editor: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "profile"],
   author: ["posts", "media-upload", "profile"],
 };
 const allowed = (role, perm) => (CAN[role] || []).includes(perm);
@@ -48,7 +50,7 @@ function saveContent() {
   fs.writeFileSync(tmp, JSON.stringify(content, null, 2));
   fs.renameSync(tmp, CONTENT_FILE);
 }
-const EDITABLE = Object.keys(defaultContent()).filter((k) => k !== "enquiries");
+const EDITABLE = Object.keys(defaultContent()).filter((k) => k !== "enquiries" && k !== "orders" && k !== "store" && k !== "trash");
 
 // Brings older content files up to date. Each one-time step is recorded in content.migrations.
 function migrate() {
@@ -108,6 +110,38 @@ function migrate() {
   if (!content.migrations?.contactPage) {
     if (!(content.pages || []).some((p) => p.id === "contact-page")) content.pages = [...(content.pages || []), ...defs.pages.filter((p) => p.id === "contact-page")];
     content.migrations = { ...(content.migrations || {}), contactPage: true };
+  }
+  // Shop: add the test products and shop details, and the Shop link in the header (once)
+  if (!content.migrations?.shopDemo) {
+    content.products = (content.products || []).map((p) => (p.shop ? p : { ...p, shop: defs.products.find((d) => d.slug === p.slug)?.shop || { enabled: false } }));
+    const haveProducts = new Set(content.products.map((p) => p.slug));
+    content.products = [...content.products, ...defs.products.filter((d) => !haveProducts.has(d.slug))];
+    content.headerMenu = content.headerMenu || [];
+    if (!content.headerMenu.some((n) => n.href === "/shop")) {
+      const sv = content.headerMenu.findIndex((n) => n.href === "/services");
+      content.headerMenu.splice(sv >= 0 ? sv + 1 : content.headerMenu.length, 0, { label: "Shop", href: "/shop" });
+    }
+    content.migrations = { ...(content.migrations || {}), shopDemo: true };
+  }
+  // Store: copy the shipping, tax and payment settings from earlier versions into the store (once)
+  if (!content.migrations?.storeV2) {
+    const st = content.store || defs.store;
+    const s0 = content.settings;
+    const india = st.shippingZones.find((z) => z.id === "z-india");
+    if (india && s0.shippingFee !== undefined) {
+      india.methods = india.methods.map((m) => (m.type === "flat" ? { ...m, cost: s0.shippingFee } : m.type === "free" ? { ...m, minOrder: s0.freeShippingAbove ?? m.minOrder } : m));
+    }
+    if (s0.taxRate) st.taxRules = st.taxRules.map((t) => ({ ...t, rate: s0.taxRate, enabled: true }));
+    st.payments = st.payments.map((p) => (p.id === "cod" ? { ...p, enabled: s0.paymentCod ?? p.enabled } : p.id === "bank" ? { ...p, enabled: s0.paymentBank ?? p.enabled, instructions: s0.bankDetails || p.instructions } : p));
+    content.store = st;
+    content.migrations = { ...(content.migrations || {}), storeV2: true };
+  }
+  // Page addresses: /page/about becomes /about in the saved menus (once)
+  if (!content.migrations?.pageUrls) {
+    const fix = (list) => (list || []).map((n) => ({ ...n, href: String(n.href).startsWith("/page/") ? String(n.href).replace(/^\/page\//, "/") : n.href }));
+    content.headerMenu = fix(content.headerMenu);
+    content.footerMenu = fix(content.footerMenu);
+    content.migrations = { ...(content.migrations || {}), pageUrls: true };
   }
   // Posts saved before authors existed belong to the administrator
   content.posts = (content.posts || []).map((p) => (p.author ? p : { ...p, author: "admin" }));
@@ -341,6 +375,177 @@ function siteHealth() {
   };
 }
 
+// Things that go to the Trash when they are deleted, and the field that identifies each one
+const TRASHABLE = { pages: "id", posts: "id", services: "id", products: "slug" };
+const trashAllowed = (role, type) => (type === "posts" ? allowed(role, "posts") : allowed(role, "content"));
+function moveRemovedToTrash(key, previous) {
+  const idf = TRASHABLE[key];
+  const now = new Date().toISOString();
+  const current = content[key] || [];
+  for (const old of previous) {
+    if (!current.some((n) => n[idf] === old[idf])) {
+      content.trash = [{ id: crypto.randomUUID(), type: key, deletedAt: now, item: old }, ...(content.trash || [])];
+    }
+  }
+}
+
+// Page addresses that the site already uses for other things
+const RESERVED_SLUGS = ["admin", "api", "uploads", "products", "services", "blog", "shop", "cart", "checkout", "wishlist", "order", "demo", "page", "smart-configurator", "robots.txt"];
+function validatePageSlugs(pages) {
+  const saved = new Map((content.pages || []).map((p) => [p.id, p.slug]));
+  const seen = new Set();
+  for (const p of pages) {
+    const slug = String(p.slug || "");
+    // Only a new or changed address is checked, so saving or deleting other pages always works
+    if (saved.get(p.id) !== slug) {
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw httpError(400, `The address for "${p.title}" can only use lowercase letters, numbers and dashes.`);
+      if (RESERVED_SLUGS.includes(slug)) throw httpError(400, `"${slug}" is used by the website. Choose another address for "${p.title}".`);
+    }
+    if (seen.has(slug)) throw httpError(400, `Two pages use the address "${slug}". Each page needs its own.`);
+    seen.add(slug);
+  }
+}
+
+// ---------- Shop: shipping, tax, coupons, quotes ----------
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+// Keeps only valid choices for a product, so nothing unexpected reaches the price calculation
+function sanitizeSel(cfg, raw) {
+  const r = raw || {};
+  const groups = {};
+  for (const g of cfg.groups || []) {
+    const i = r.groups?.[g.key];
+    if (Number.isInteger(i) && i >= 0 && i < g.options.length) groups[g.key] = i;
+    else if (g.required) throw httpError(400, `Please choose ${g.label}`);
+    else groups[g.key] = null;
+  }
+  const extras = (cfg.extras || []).map((_, i) => r.extras?.[i] === true);
+  const text = cfg.text ? String(r.text || "").trim().slice(0, cfg.text.max || 30) : "";
+  let length;
+  if (cfg.length) {
+    const n = Number(r.length);
+    length = Number.isFinite(n) && n >= 0 && n <= (cfg.length.max || 1000) ? n : cfg.length.default;
+  }
+  return { groups, extras, text, length };
+}
+const storeData = () => content.store;
+// A zone or tax rule applies when the country, state and postcode prefix all match (empty list = any)
+function ruleMatches(rule, addr) {
+  const country = String(addr.country || "IN").toUpperCase();
+  const countries = (rule.countries || []).map((c) => c.toUpperCase());
+  if (!countries.includes("*") && !countries.includes(country)) return false;
+  if ((rule.states || []).length && !rule.states.map((s) => s.toLowerCase()).includes(String(addr.state || "").toLowerCase())) return false;
+  if ((rule.postcodes || []).length && !rule.postcodes.some((pc) => String(addr.pincode || "").startsWith(pc))) return false;
+  return true;
+}
+function shippingOptions(addr, subtotal) {
+  const zone = (storeData().shippingZones || []).find((z) => z.enabled !== false && ruleMatches(z, addr));
+  if (!zone) return [];
+  return (zone.methods || [])
+    .filter((m) => m.enabled !== false && (m.type !== "free" || subtotal >= (m.minOrder || 0)))
+    .map((m) => ({ id: m.id, label: m.label, type: m.type, cost: m.type === "free" ? 0 : Number(m.cost) || 0 }));
+}
+function taxRateFor(addr) {
+  const rule = (storeData().taxRules || []).find((t) => t.enabled !== false && ruleMatches(t, addr));
+  return rule ? Number(rule.rate) || 0 : 0;
+}
+function couponFor(code, subtotal) {
+  if (!String(code || "").trim()) return null;
+  const c = (storeData().coupons || []).find((x) => x.enabled !== false && x.code.toUpperCase() === String(code).trim().toUpperCase());
+  if (!c) throw httpError(400, "That coupon code is not valid.");
+  if (c.expires && new Date(c.expires) < new Date(new Date().toDateString())) throw httpError(400, "That coupon has expired.");
+  if (c.usageLimit && (c.used || 0) >= c.usageLimit) throw httpError(400, "That coupon has been used up.");
+  if (subtotal < (c.minOrder || 0)) throw httpError(400, `This coupon needs an order of at least ${c.minOrder}.`);
+  return c;
+}
+// Checks the cart against the products, then works out the totals (same rules for the quote and the order)
+function computeQuote({ items, address, shippingId, couponCode }) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length || list.length > 50) throw httpError(400, "Your cart is empty.");
+  const lines = [];
+  const need = {};
+  for (const it of list) {
+    const product = (content.products || []).find((x) => x.slug === it.slug && x.shop?.enabled);
+    if (!product) throw httpError(400, "One of the products in your cart is no longer available.");
+    const qty = Math.floor(Number(it.qty));
+    if (!(qty >= 1 && qty <= 99)) throw httpError(400, "Quantities must be between 1 and 99.");
+    const sel = sanitizeSel(product.config || {}, it.sel);
+    const unit = unitPrice(product.config || {}, sel);
+    need[product.slug] = (need[product.slug] || 0) + qty;
+    if (product.shop.stock !== null && product.shop.stock !== undefined && need[product.slug] > product.shop.stock) {
+      throw httpError(409, `Sorry, there is not enough stock of ${product.name}.`);
+    }
+    lines.push({ slug: product.slug, name: product.name, qty, unitPrice: unit, lineTotal: unit * qty, summary: describeSel(product.config || {}, sel) });
+  }
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  const coupon = couponFor(couponCode, subtotal);
+  const discount = !coupon ? 0 : coupon.type === "percent" ? Math.round((subtotal * coupon.amount) / 100) : Math.min(Number(coupon.amount) || 0, subtotal);
+  const addr = address || {};
+  const options = shippingOptions(addr, subtotal);
+  const shipping = options.find((o) => o.id === shippingId) || options[0] || null;
+  const taxable = Math.max(0, subtotal - discount);
+  const taxRate = taxRateFor(addr);
+  const tax = Math.round((taxable * taxRate) / 100);
+  const shippingCost = shipping ? shipping.cost : 0;
+  return {
+    lines, need, subtotal, discount, coupon, couponCode: coupon ? coupon.code : "",
+    shippingOptions: options, shipping, taxRate, tax,
+    total: taxable + shippingCost + tax, currency: content.settings.currency,
+  };
+}
+
+// ---------- Email ----------
+const fillTemplate = (text, vars) => String(text || "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+function orderVars(order) {
+  const cur = content.settings.currency || "₹";
+  const money = (n) => `${cur}${Math.round(n).toLocaleString("en-IN")}`;
+  const a = order.address || {};
+  const pay = (storeData().payments || []).find((p) => p.id === order.payment);
+  return {
+    order_number: order.number,
+    customer_name: order.customer.name,
+    customer_email: order.customer.email,
+    status: order.status,
+    total: money(order.total),
+    subtotal: money(order.subtotal),
+    shipping: order.shipping === 0 ? "Free" : money(order.shipping || 0),
+    payment: order.paymentTitle || (pay ? pay.title : order.payment),
+    payment_instructions: order.paymentInstructions || "",
+    items: order.items.map((i) => `- ${i.name} × ${i.qty}: ${money(i.lineTotal)}${i.summary?.length ? " (" + i.summary.join(", ") + ")" : ""}`).join("\n"),
+    address: [a.line, a.city, a.state, a.pincode, a.country].filter(Boolean).join(", "),
+    store_name: content.settings.brandName,
+  };
+}
+function logEmail(entry) {
+  storeData().emailLog = [entry, ...(storeData().emailLog || [])].slice(0, 200);
+  saveContent();
+}
+// Sends one email. Never throws: the result is written to the email log.
+async function deliver(to, subject, text) {
+  const smtp = storeData().smtp || {};
+  const from = storeData().emails?.fromEmail;
+  const base = { date: new Date().toISOString(), to, subject };
+  if (!to) return { ok: false, error: "No recipient address" };
+  if (!smtp.host || !from) {
+    logEmail({ ...base, status: "skipped", error: "Email server (SMTP) is not set up yet" });
+    return { ok: false, error: "The email server (SMTP) is not set up yet. Fill in the details under Store > Email server." };
+  }
+  try {
+    await smtpSend(smtp, { fromName: storeData().emails.fromName, from, to, subject, text });
+    logEmail({ ...base, status: "sent" });
+    return { ok: true };
+  } catch (err) {
+    logEmail({ ...base, status: "failed", error: err.message });
+    return { ok: false, error: err.message };
+  }
+}
+// Sends a customer or admin email from a template, if the template is switched on
+function sendTemplate(key, order, to) {
+  const t = (storeData().emails?.templates || {})[key];
+  if (!t || !t.enabled || !to) return;
+  const vars = orderVars(order);
+  return deliver(to, fillTemplate(t.subject, vars), fillTemplate(t.body, vars));
+}
+
 // ---------- API ----------
 async function api(req, res, url) {
   const p = url.pathname;
@@ -348,7 +553,7 @@ async function api(req, res, url) {
 
   // Public
   if (p === "/api/content" && m === "GET") {
-    const { enquiries, ...pub } = content;
+    const { enquiries, orders, store, trash, ...pub } = content;
     return sendJson(res, 200, pub);
   }
   if (p === "/api/enquiries" && m === "POST") {
@@ -366,6 +571,75 @@ async function api(req, res, url) {
     content.enquiries = [entry, ...(content.enquiries || [])].slice(0, 1000);
     saveContent();
     return sendJson(res, 201, { ok: true });
+  }
+
+  if (p === "/api/payment-methods" && m === "GET") {
+    return sendJson(res, 200, (storeData().payments || []).filter((x) => x.enabled).map((x) => ({ id: x.id, title: x.title, description: x.description })));
+  }
+  if (p === "/api/checkout/quote" && m === "POST") {
+    const body = await readJson(req);
+    try {
+      const q = computeQuote({ items: body.items, address: body.address, shippingId: body.shippingId, couponCode: body.coupon });
+      return sendJson(res, 200, {
+        lines: q.lines.map((l) => ({ name: l.name, qty: l.qty, lineTotal: l.lineTotal, summary: l.summary })),
+        subtotal: q.subtotal, discount: q.discount, coupon: q.couponCode,
+        shippingOptions: q.shippingOptions, shipping: q.shipping, taxRate: q.taxRate, tax: q.tax, total: q.total, currency: q.currency,
+      });
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: err.message });
+    }
+  }
+  if (p === "/api/orders" && m === "POST") {
+    const body = await readJson(req);
+    const cust = body.customer || {};
+    const addr = body.address || {};
+    if (!String(cust.name || "").trim()) return sendJson(res, 400, { error: "Please enter your name." });
+    if (!EMAIL.test(cust.email || "")) return sendJson(res, 400, { error: "Please enter a valid email." });
+    if (!String(addr.line || "").trim() || !String(addr.city || "").trim() || !/^\d{4,10}$/.test(String(addr.pincode || "").trim())) {
+      return sendJson(res, 400, { error: "Please complete your delivery address." });
+    }
+    const pay = (storeData().payments || []).find((x) => x.id === body.payment && x.enabled);
+    if (!pay) return sendJson(res, 400, { error: "Please choose a payment method." });
+    let q;
+    try {
+      q = computeQuote({ items: body.items, address: addr, shippingId: body.shippingId, couponCode: body.coupon });
+    } catch (err) {
+      return sendJson(res, err.status || 400, { error: err.message });
+    }
+    if (!q.shipping) return sendJson(res, 400, { error: "We do not deliver to this address yet." });
+    // Take the stock now, so two customers cannot buy the last item
+    for (const [slug, n] of Object.entries(q.need)) {
+      const p2 = content.products.find((x) => x.slug === slug);
+      if (p2.shop.stock !== null && p2.shop.stock !== undefined) p2.shop.stock -= n;
+    }
+    if (q.coupon) q.coupon.used = (q.coupon.used || 0) + 1;
+    const number = "TD-" + (1000 + (content.orders || []).length + 1);
+    const order = {
+      id: crypto.randomUUID(), number, date: new Date().toISOString(), status: "pending",
+      customer: { name: String(cust.name).trim().slice(0, 120), email: String(cust.email).trim().slice(0, 200), phone: String(cust.phone || "").slice(0, 40) },
+      address: { line: String(addr.line).slice(0, 200), city: String(addr.city).slice(0, 100), state: String(addr.state || "").slice(0, 100), pincode: String(addr.pincode).trim(), country: String(addr.country || "IN").slice(0, 100) },
+      payment: pay.id, paymentTitle: pay.title, paymentInstructions: pay.instructions || "",
+      shippingLabel: q.shipping.label, shipping: q.shipping.cost, shippingMethod: q.shipping.id,
+      couponCode: q.couponCode, discount: q.discount, taxRate: q.taxRate,
+      notes: String(body.notes || "").slice(0, 500), adminNotes: [],
+      items: q.lines, subtotal: q.subtotal, tax: q.tax, total: q.total, currency: q.currency,
+    };
+    content.orders = [order, ...(content.orders || [])];
+    saveContent();
+    sendTemplate("received", order, order.customer.email);
+    sendTemplate("adminNew", order, storeData().emails?.adminEmail);
+    return sendJson(res, 201, { id: order.id, number: order.number, total: order.total });
+  }
+  let om = p.match(/^\/api\/orders\/([\w-]+)$/);
+  if (om && m === "GET") {
+    const o = (content.orders || []).find((x) => x.id === om[1]);
+    if (!o) return sendJson(res, 404, { error: "Order not found." });
+    return sendJson(res, 200, {
+      number: o.number, date: o.date, status: o.status, payment: o.payment, paymentTitle: o.paymentTitle, paymentInstructions: o.paymentInstructions, currency: o.currency,
+      shippingLabel: o.shippingLabel, discount: o.discount || 0, couponCode: o.couponCode || "",
+      items: o.items.map((i) => ({ name: i.name, qty: i.qty, lineTotal: i.lineTotal, summary: i.summary })),
+      subtotal: o.subtotal, shipping: o.shipping, tax: o.tax, total: o.total,
+    });
   }
 
   // Sign in and out
@@ -393,12 +667,16 @@ async function api(req, res, url) {
   if (p === "/api/admin/content" && m === "GET") {
     const body = { ...content };
     if (!allowed(me.role, "enquiries")) delete body.enquiries;
+    if (!allowed(me.role, "shop")) delete body.orders;
+    delete body.store;
+    delete body.trash;
     return sendJson(res, 200, body);
   }
 
   let match = p.match(/^\/api\/admin\/content\/([A-Za-z]+)$/);
   if (match && m === "PUT") {
     const key = match[1];
+    const previous = Array.isArray(content[key]) ? content[key] : null;
     if (!EDITABLE.includes(key)) return sendJson(res, 404, { error: "Unknown section" });
     const perm = key === "settings" ? "settings" : key === "posts" ? "posts" : "content";
     if (!need(req, res, perm)) return;
@@ -417,10 +695,122 @@ async function api(req, res, url) {
         content.posts = body.value.map((p) => ({ ...p, author: p.author || me.username }));
       }
     } else {
+      if (key === "pages") {
+        try { validatePageSlugs(body.value); } catch (err) { return sendJson(res, err.status || 400, { error: err.message }); }
+      }
       content[key] = body.value;
+    }
+    if (TRASHABLE[key] && previous) moveRemovedToTrash(key, previous);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  om = p.match(/^\/api\/admin\/orders\/([\w-]+)$/);
+  if (om && m === "PUT") {
+    if (!need(req, res, "shop")) return;
+    const body = await readJson(req);
+    const order = (content.orders || []).find((x) => x.id === om[1]);
+    if (!order) return sendJson(res, 404, { error: "Order not found." });
+    if (body.status !== undefined) {
+      const statuses = ["pending", "processing", "shipped", "delivered", "cancelled", "refunded"];
+      if (!statuses.includes(body.status)) return sendJson(res, 400, { error: "Unknown status." });
+      // Cancelling gives the stock back; reinstating the order takes it again
+      const wasCancelled = order.status === "cancelled";
+      const nowCancelled = body.status === "cancelled";
+      if (wasCancelled !== nowCancelled) {
+        for (const it of order.items) {
+          const p2 = content.products.find((x) => x.slug === it.slug);
+          if (p2 && p2.shop.stock !== null && p2.shop.stock !== undefined) p2.shop.stock += nowCancelled ? it.qty : -it.qty;
+        }
+      }
+      const changed = order.status !== body.status;
+      order.status = body.status;
+      if (changed) sendTemplate(body.status, order, order.customer.email);
+    }
+    if (body.adminNote && String(body.adminNote).trim()) {
+      order.adminNotes = [{ date: new Date().toISOString(), text: String(body.adminNote).trim().slice(0, 1000) }, ...(order.adminNotes || [])];
+    }
+    if (body.resend) sendTemplate(order.status === "pending" ? "received" : order.status, order, order.customer.email);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Trash: list, restore, delete permanently, empty
+  if (p === "/api/admin/trash" && m === "GET") {
+    return sendJson(res, 200, (content.trash || []).filter((t) => trashAllowed(me.role, t.type)).map((t) => ({
+      id: t.id, type: t.type, deletedAt: t.deletedAt,
+      title: t.item.title || t.item.name || "(no title)", address: t.item.slug || "",
+    })));
+  }
+  if (p === "/api/admin/trash/empty" && m === "POST") {
+    const body = await readJson(req);
+    if (!trashAllowed(me.role, body.type)) return sendJson(res, 403, { error: "Your role does not allow this." });
+    content.trash = (content.trash || []).filter((t) => t.type !== body.type);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+  let tm = p.match(/^\/api\/admin\/trash\/([\w-]+)(\/restore)?$/);
+  if (tm && m === "POST" && tm[2]) {
+    const entry = (content.trash || []).find((t) => t.id === tm[1]);
+    if (!entry) return sendJson(res, 404, { error: "This item is no longer in the trash." });
+    if (!trashAllowed(me.role, entry.type)) return sendJson(res, 403, { error: "Your role does not allow this." });
+    const idf = TRASHABLE[entry.type];
+    if ((content[entry.type] || []).some((x) => x[idf] === entry.item[idf])) {
+      return sendJson(res, 409, { error: "Another item already uses this name or address. Rename or delete that item first." });
+    }
+    if (entry.type === "pages") {
+      try { validatePageSlugs([...content.pages, entry.item]); } catch (err) { return sendJson(res, err.status || 400, { error: err.message }); }
+    }
+    content[entry.type] = [...(content[entry.type] || []), entry.item];
+    content.trash = content.trash.filter((t) => t.id !== entry.id);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+  if (tm && m === "DELETE" && !tm[2]) {
+    const entry = (content.trash || []).find((t) => t.id === tm[1]);
+    if (!entry) return sendJson(res, 404, { error: "This item is no longer in the trash." });
+    if (!trashAllowed(me.role, entry.type)) return sendJson(res, 403, { error: "Your role does not allow this." });
+    content.trash = content.trash.filter((t) => t.id !== entry.id);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Store settings (shipping, tax, payments, coupons, emails, SMTP)
+  if (p === "/api/admin/store" && m === "GET") {
+    if (!need(req, res, "shop")) return;
+    const smtp = storeData().smtp || {};
+    return sendJson(res, 200, { ...storeData(), smtp: { ...smtp, pass: smtp.pass ? "••••••" : "" } });
+  }
+  if (p === "/api/admin/store" && m === "PUT") {
+    if (!need(req, res, "settings")) return;
+    const body = await readJson(req, MAX_IMPORT);
+    const keys = ["shippingZones", "taxRules", "payments", "coupons", "emails", "smtp"];
+    for (const k of keys) {
+      if (body[k] === undefined) continue;
+      if (k === "smtp") {
+        const next = { ...body.smtp };
+        if (next.pass === "••••••") next.pass = storeData().smtp.pass;
+        next.port = Number(next.port) || 587;
+        storeData().smtp = { ...storeData().smtp, ...next };
+      } else if (k === "coupons") {
+        // keep how many times each coupon has been used
+        storeData().coupons = (body.coupons || []).map((c) => ({ ...c, used: (storeData().coupons || []).find((o) => o.id === c.id)?.used || 0 }));
+      } else if (k === "emails") {
+        // merge, so a partial update never removes the email templates
+        const cur = storeData().emails || {};
+        storeData().emails = { ...cur, ...body.emails, templates: { ...(cur.templates || {}), ...((body.emails || {}).templates || {}) } };
+      } else {
+        storeData()[k] = body[k];
+      }
     }
     saveContent();
     return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/admin/email/test" && m === "POST") {
+    if (!need(req, res, "settings")) return;
+    const body = await readJson(req);
+    const result = await deliver(String(body.to || "").trim(), "Test email from " + content.settings.brandName, "This is a test email. If you can read it, your email settings work.");
+    return sendJson(res, 200, result || { ok: true });
   }
 
   match = p.match(/^\/api\/admin\/enquiries\/([\w-]+)$/);
@@ -549,11 +939,14 @@ async function api(req, res, url) {
 // Addresses the website knows about. Anything else gets the 404 page with a 404 status.
 function isKnownPath(raw) {
   const p = raw.replace(/\/+$/, "") || "/";
-  if (p === "/" || p === "/services" || p === "/blog" || p === "/smart-configurator" || p === "/demo/smart-watch") return true;
+  if (["/", "/services", "/blog", "/smart-configurator", "/demo/smart-watch", "/shop", "/cart", "/checkout", "/wishlist", "/contact"].includes(p)) return true;
+  const pageExists = (slug) => (content.pages || []).some((x) => x.slug === slug && x.status === "published");
   let m;
   if ((m = p.match(/^\/services\/([^/]+)$/))) return (content.services || []).some((s) => s.slug === m[1] && s.status === "published");
   if ((m = p.match(/^\/blog\/([^/]+)$/))) return (content.posts || []).some((x) => x.slug === m[1] && x.status === "published");
-  if ((m = p.match(/^\/page\/([^/]+)$/))) return (content.pages || []).some((x) => x.slug === m[1] && x.status === "published");
+  if ((m = p.match(/^\/page\/([^/]+)$/))) return pageExists(m[1]);
+  if ((m = p.match(/^\/order\/([\w-]+)$/))) return true;
+  if ((m = p.match(/^\/([^/]+)$/))) return pageExists(m[1]);
   if ((m = p.match(/^\/demo\/([^/]+)$/))) return (content.products || []).some((x) => x.slug === m[1]);
   return false;
 }

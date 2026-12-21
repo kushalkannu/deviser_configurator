@@ -100,6 +100,13 @@ export const SETTINGS = {
   homeDescription: "Let customers build their perfect product with live 2D and 3D visuals, instant pricing and WooCommerce checkout.",
   discourageSearch: false,
   homePageId: "design-home",
+  currency: "₹",
+  shippingFee: 99,
+  freeShippingAbove: 1999,
+  taxRate: 0,
+  paymentCod: true,
+  paymentBank: true,
+  bankDetails: "Bank: Example Bank\nAccount name: Techno Deviser\nAccount number: 0000 0000 0000\nIFSC: EXMP0000000\nPlease use your order number as the payment reference.",
   officeHours: "Monday to Friday, 9:00 to 18:00",
   headerCtaLabel: "Start a project ↗",
   headerCtaHref: "https://technodeviser.com/contact-us",
@@ -865,10 +872,11 @@ export const HOME_DESIGN = {
 export const HEADER_MENU = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/services" },
+  { label: "Shop", href: "/shop" },
   { label: "Deviser smart product configurator", href: "/smart-configurator" },
   { label: "Blog", href: "/blog" },
-  { label: "About us", href: "/page/about" },
-  { label: "Contact us", href: "/page/contact" },
+  { label: "About us", href: "/about" },
+  { label: "Contact us", href: "/contact" },
   { label: "Documentation", href: "https://technodeviser.com/documentation", external: true },
   { label: "My Account", href: "https://technodeviser.com/my-account", external: true },
 ];
@@ -877,9 +885,186 @@ export const FOOTER_MENU = [
   { label: "Services", href: "/services" },
   { label: "Deviser smart product configurator", href: "/smart-configurator" },
   { label: "Blog", href: "/blog" },
-  { label: "About us", href: "/page/about" },
-  { label: "Contact us", href: "/page/contact" },
+  { label: "About us", href: "/about" },
+  { label: "Contact us", href: "/contact" },
 ];
+
+// Shop details for each product (test values; edit in the admin under Products > Shop)
+const SHOP = {
+  watch: { enabled: true, category: "Smart devices", sku: "CHR-001", stock: 25, featured: true },
+  laptop: { enabled: true, category: "Electronics", sku: "LAP-014", stock: 8, featured: true },
+  "running-shoes": { enabled: true, category: "Footwear", sku: "RUN-220", stock: 40, featured: false },
+  "lounge-chair": { enabled: true, category: "Furniture", sku: "CHR-500", stock: 5, featured: false },
+  headphones: { enabled: true, category: "Audio", sku: "AUD-310", stock: 0, featured: true },
+  bicycle: { enabled: true, category: "Mobility", sku: "BIC-101", stock: 12, featured: false },
+  sunglasses: { enabled: true, category: "Accessories", sku: "SUN-077", stock: null, featured: false },
+  backpack: { enabled: true, category: "Accessories", sku: "BAG-150", stock: 30, featured: false },
+  "charging-dock": { enabled: true, category: "Electronics", sku: "DOC-900", stock: 15, featured: true },
+  "desk-mat": { enabled: true, category: "Accessories", sku: "MAT-420", stock: null, featured: false },
+  "phone-stand": { enabled: true, category: "Accessories", sku: "STD-050", stock: 60, featured: false },
+  "water-bottle": { enabled: true, category: "Lifestyle", sku: "BTL-024", stock: 3, featured: true },
+};
+
+// Store settings: shipping, tax, payments, coupons, emails (managed in Store in the admin)
+export const STORE = {
+  "shippingZones": [
+    {
+      "id": "z-india",
+      "name": "India",
+      "countries": [
+        "IN"
+      ],
+      "states": [],
+      "postcodes": [],
+      "enabled": true,
+      "methods": [
+        {
+          "id": "m-flat",
+          "type": "flat",
+          "label": "Standard delivery",
+          "cost": 99,
+          "minOrder": 0,
+          "enabled": true
+        },
+        {
+          "id": "m-free",
+          "type": "free",
+          "label": "Free shipping",
+          "cost": 0,
+          "minOrder": 1999,
+          "enabled": true
+        },
+        {
+          "id": "m-pickup",
+          "type": "pickup",
+          "label": "Local pickup",
+          "cost": 0,
+          "minOrder": 0,
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "id": "z-world",
+      "name": "Rest of the world",
+      "countries": [
+        "*"
+      ],
+      "states": [],
+      "postcodes": [],
+      "enabled": true,
+      "methods": [
+        {
+          "id": "m-intl",
+          "type": "flat",
+          "label": "International shipping",
+          "cost": 1499,
+          "minOrder": 0,
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "taxRules": [
+    {
+      "id": "t-gst",
+      "name": "GST 18%",
+      "countries": [
+        "IN"
+      ],
+      "states": [],
+      "postcodes": [],
+      "rate": 18,
+      "enabled": false
+    }
+  ],
+  "payments": [
+    {
+      "id": "cod",
+      "title": "Cash on delivery",
+      "description": "Pay in cash when your order arrives.",
+      "enabled": true,
+      "instructions": ""
+    },
+    {
+      "id": "bank",
+      "title": "Bank transfer",
+      "description": "Pay by bank transfer before shipping.",
+      "enabled": true,
+      "instructions": "Bank: Example Bank\nAccount name: Techno Deviser\nAccount number: 0000 0000 0000\nIFSC: EXMP0000000\nPlease use your order number as the payment reference."
+    },
+    {
+      "id": "cheque",
+      "title": "Cheque",
+      "description": "Send a cheque to our office.",
+      "enabled": false,
+      "instructions": "Make cheques payable to Techno Deviser."
+    }
+  ],
+  "coupons": [
+    {
+      "id": "c-welcome",
+      "code": "WELCOME10",
+      "type": "percent",
+      "amount": 10,
+      "minOrder": 0,
+      "expires": "",
+      "usageLimit": null,
+      "used": 0,
+      "enabled": true
+    }
+  ],
+  "emails": {
+    "fromName": "Techno Deviser",
+    "fromEmail": "",
+    "adminEmail": "",
+    "templates": {
+      "adminNew": {
+        "enabled": true,
+        "subject": "New order {order_number} from {customer_name}",
+        "body": "A new order was placed.\n\nOrder: {order_number}\nCustomer: {customer_name} ({customer_email})\nPayment: {payment}\nShipping: {shipping}\nTotal: {total}\n\nItems:\n{items}\n\nDelivery address:\n{address}"
+      },
+      "received": {
+        "enabled": true,
+        "subject": "We received your order {order_number}",
+        "body": "Hi {customer_name},\n\nThank you for your order {order_number}. We will email you when it ships.\n\nItems:\n{items}\n\nShipping: {shipping}\nTotal: {total}\nPayment: {payment}\n\n{payment_instructions}\n\n{store_name}"
+      },
+      "processing": {
+        "enabled": true,
+        "subject": "Your order {order_number} is being prepared",
+        "body": "Hi {customer_name},\n\nWe are now preparing your order {order_number}.\n\n{store_name}"
+      },
+      "shipped": {
+        "enabled": true,
+        "subject": "Your order {order_number} has shipped",
+        "body": "Hi {customer_name},\n\nYour order {order_number} is on its way.\n\n{store_name}"
+      },
+      "delivered": {
+        "enabled": true,
+        "subject": "Your order {order_number} was delivered",
+        "body": "Hi {customer_name},\n\nWe hope you enjoy your order {order_number}. Thank you for shopping with us.\n\n{store_name}"
+      },
+      "cancelled": {
+        "enabled": true,
+        "subject": "Your order {order_number} was cancelled",
+        "body": "Hi {customer_name},\n\nYour order {order_number} has been cancelled. Reply to this email if you have questions.\n\n{store_name}"
+      },
+      "refunded": {
+        "enabled": true,
+        "subject": "Refund for order {order_number}",
+        "body": "Hi {customer_name},\n\nWe have refunded {total} for order {order_number}.\n\n{store_name}"
+      }
+    }
+  },
+  "smtp": {
+    "host": "",
+    "port": 587,
+    "secure": "starttls",
+    "user": "",
+    "pass": ""
+  },
+  "emailLog": []
+};
 
 // Everything the site shows, as one object. Admin edits this.
 export function defaultContent() {
@@ -889,7 +1074,7 @@ export function defaultContent() {
     nav: NAV,
     stats: STATS,
     heroConfig: CONFIG,
-    products: PRODUCTS.map((p) => ({ ...p, config: CONFIGS[p.slug] || {} })),
+    products: PRODUCTS.map((p) => ({ ...p, config: CONFIGS[p.slug] || {}, shop: SHOP[p.slug] || { enabled: false } })),
     plans: PLANS,
     compare: COMPARE,
     features: FEATURES,
@@ -902,6 +1087,9 @@ export function defaultContent() {
     optionSets: OPTION_SETS,
     pages: PAGES,
     posts: POSTS,
+    orders: [],
+    trash: [],
+    store: STORE,
     enquiries: [],
   });
 }

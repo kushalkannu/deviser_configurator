@@ -84,6 +84,38 @@ export const PRODUCTS = [
     opts: ["20 litre", "30 litre"],
     colors: ["#1f2937", "#2f5bff", "#10b981", "#ef4444"],
   },
+  {
+    slug: "charging-dock",
+    name: "Multi-Device Charging Dock",
+    desc: "Charge three devices at once with a tidy desk dock.",
+    img: "/products/charging-dock.svg",
+    opts: [],
+    colors: ["#111827", "#f5f5f4"],
+  },
+  {
+    slug: "desk-mat",
+    name: "Desk Mat",
+    desc: "Soft, non-slip mat for keyboard and mouse. Size options available.",
+    img: "/products/desk-mat.svg",
+    opts: ["Small", "Large"],
+    colors: ["#2f5bff", "#111827"],
+  },
+  {
+    slug: "phone-stand",
+    name: "Adjustable Phone Stand",
+    desc: "Aluminium stand with adjustable angle. Choose a colour.",
+    img: "/products/phone-stand.svg",
+    opts: ["Black", "White", "Blue"],
+    colors: ["#111827", "#f5f5f4", "#2f5bff"],
+  },
+  {
+    slug: "water-bottle",
+    name: "Insulated Water Bottle",
+    desc: "Keeps drinks cold for 24 hours. Choose the size.",
+    img: "/products/water-bottle.svg",
+    opts: ["500 ml", "750 ml"],
+    colors: ["#10b981", "#111827"],
+  },
 ];
 
 export const FEATURES = {

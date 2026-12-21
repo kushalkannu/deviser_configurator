@@ -132,6 +132,38 @@
   .media-name { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .media-used { position:absolute; top:6px; right:6px; background:#2271b1; color:#fff; font-size:10px; padding:1px 6px; border-radius:3px; }
 
+
+  /* Dashboard */
+  .dash{max-width:1400px}
+  .dash-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .dash-head h1{margin:0}
+  .dash-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:14px 0 18px}
+  .dash-stat{display:flex;flex-direction:column;gap:4px;text-align:left;background:#fff;border:1px solid #dcdfe4;border-top:4px solid var(--c);border-radius:10px;padding:16px 18px;cursor:pointer;font:inherit;color:#1d2327;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .dash-stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  .dash-stat-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#646970;font-weight:600}
+  .dash-stat-value{font-size:28px;font-weight:700;color:#1d2327;line-height:1.1}
+  .dash-stat-sub{font-size:12px;color:#8a94b3}
+  .dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+  .dash-card{background:#fff;border:1px solid #dcdfe4;border-radius:10px;padding:18px 20px;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .dash-card h2{font-size:15px;margin:0 0 12px;color:#1d2327}
+  .dash-chart svg{display:block}
+  .dash-donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .dash-legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px;flex:1;min-width:150px}
+  .dash-legend li{display:flex;align-items:center;gap:8px}
+  .dash-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .dash-legend b{margin-left:auto}
+  .dash-hbars{display:grid;gap:9px}
+  .dash-hbar{display:grid;grid-template-columns:140px 1fr 50px;gap:10px;align-items:center;font-size:13px}
+  .dash-hbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dash-hbar b{text-align:right}
+  .dash-track{height:10px;background:#eef1f7;border-radius:99px;overflow:hidden}
+  .dash-fill{height:100%;border-radius:99px;transition:width .4s}
+  .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dash-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px}
+  .dash-span2{grid-column:span 1}
+  @media(max-width:1200px){.dash-stats{grid-template-columns:repeat(3,1fr)}.dash-grid{grid-template-columns:1fr}}
+  @media(max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}.dash-hbar{grid-template-columns:110px 1fr 40px}}
+
   /* Product pieces */
   .thumbbox { width:100%; height:160px; border:1px dashed #c3c4c7; background:#f6f7f7; display:grid; place-items:center; color:#646970; overflow:hidden; }
   .thumbbox img { width:100%; height:100%; object-fit:contain; }
@@ -239,6 +271,7 @@ async function saveKeys(keys) {
       await api("/api/admin/content/" + key, { method: "PUT", body: JSON.stringify({ value: draft[key] }) });
       dirty.delete(key);
     }
+    trashCache = null;
     notice("Changes saved. The website is updated.");
   } catch (e) { notice(e.message, "error"); }
 }
@@ -344,12 +377,14 @@ const MENU = [
   { id: "media", label: "Media", hash: "media", perm: "media-upload" },
   { id: "library", label: "Option Library", hash: "library", perm: "content", children: [["All option sets", "library"], ["Add New", "library/new"]] },
   { id: "menu", label: "Header & Footer", hash: "menu", perm: "content" },
+  { id: "orders", label: "Orders", hash: "orders", perm: "shop" },
+  { id: "store", label: "Store", hash: "store", perm: "shop" },
   { id: "enquiries", label: "Enquiries", hash: "enquiries", perm: "enquiries", badge: true },
   { id: "users", label: "Users", hash: "users", perm: "users", children: [["All Users", "users"], ["Add New", "users/new"]] },
   { id: "tools", label: "Tools", hash: "tools", perm: "tools" },
   { id: "settings", label: "Settings", hash: "settings", perm: "settings" },
 ];
-const ROUTE_PERM = { services: "content", products: "content", pages: "content", posts: "posts", media: "media-upload", library: "content", menu: "content", enquiries: "enquiries", users: "users", tools: "tools", settings: "settings", plans: "content", compare: "content", features: "content", faqs: "content", text: "content" };
+const ROUTE_PERM = { store: "shop", orders: "shop", services: "content", products: "content", pages: "content", posts: "posts", media: "media-upload", library: "content", menu: "content", enquiries: "enquiries", users: "users", tools: "tools", settings: "settings", plans: "content", compare: "content", features: "content", faqs: "content", text: "content" };
 let me = null;
 const can = (perm) => !perm || !!(me && me.permissions.includes(perm));
 function routeParts() {
@@ -362,6 +397,8 @@ const SIDEBAR_ICONS = {
   products: svgIcon('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
   pages: svgIcon('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),
   posts: svgIcon('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'),
+  store: svgIcon('<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>'),
+  orders: svgIcon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   services: svgIcon('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'),
   media: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/>'),
   library: svgIcon('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
@@ -405,6 +442,9 @@ function render() {
   else if (a === "products" && b) content = productEdit(b);
   else if (a === "products") content = productsTable();
   else if (a === "pages" || a === "posts") content = b === "new" ? contentNew(a) : b ? contentEdit(a, b) : contentTable(a);
+  else if (a === "orders") content = b ? orderDetail(b) : ordersList();
+  else if (a === "trash") content = trashPage(b);
+  else if (a === "store") content = storePage(b);
   else if (a === "services") content = b === "new" ? serviceNew() : b ? serviceEdit(b) : servicesList();
   else if (a === "media") content = mediaPage();
   else if (a === "users") content = usersRoute(b);
@@ -424,7 +464,7 @@ function render() {
   if (a === "products" && b && b !== "new") { /* keep product tab state */ }
 }
 
-function dashboard() {
+function dashboardOld() {
   const count = (x) => (x || []).length;
   const box = (n, label, hash) => {
     const a = el("a", { href: "#" + hash, onclick: (e) => { e.preventDefault(); navigate(hash); } }, el("b", {}, String(n)), el("span", {}, label));
@@ -499,6 +539,7 @@ function productEdit(slug) {
   const main = el("div", {},
     el("div", { style: "margin-bottom:14px" }, title),
     postbox("Description", areaIn(p.desc, (v) => { p.desc = v; touch("products"); }, { rows: 3, class: "wide" })),
+    shopBox(p),
     seoBox(p, "products"),
     postbox("Option groups",
       el("p", { class: "description", style: "margin-bottom:10px" }, "Customers pick one option from each group. Required groups must be chosen before continuing."),
@@ -950,7 +991,7 @@ function contentEdit(type, id) {
       type === "pages" ? el("p", {}, "Template: ", selectIn(item.template || "default", [["default", "Default page"], ["contact", "Contact page (form)"], ["design", "Homepage (new design)"], ["about", "About page (designed layout)"], ["landing", "Home page (landing sections)"], ["blog", "Blog listing"]], (v) => { item.template = v; touch(type); render(); })) : null,
       el("p", {}, "Status: ", selectIn(item.status, [["published", "Published"], ["draft", "Draft"]], (v) => { item.status = v; touch(type); })),
       formTable(["Address", slugBox]),
-      item.status === "published" ? el("p", { style: "margin-top:8px" }, el("a", { href: "/" + (type === "pages" ? "page" : "blog") + "/" + item.slug, target: "_blank", rel: "noopener" }, "View " + cfg.one.toLowerCase() + " ↗")) : null,
+      item.status === "published" ? el("p", { style: "margin-top:8px" }, el("a", { href: type === "pages" ? "/" + item.slug : "/blog/" + item.slug, target: "_blank", rel: "noopener" }, "View " + cfg.one.toLowerCase() + " ↗")) : null,
       el("div", { class: "box-actions", style: "margin:12px -14px -14px;border-radius:0" },
         el("button", { class: "link-delete", onclick: () => trashItem(type, item) }, "Move to trash"),
         el("button", { class: "button button-primary", onclick: save }, "Update")))),
@@ -1310,7 +1351,7 @@ function contentTable(type) {
           el("td", {}, rowCheck(i.id, st)),
           el("td", {}, el("strong", {}, link(i.title || "(no title)", cfg.hash + "/" + i.id)),
             el("div", { class: "row-actions" }, link("Edit", cfg.hash + "/" + i.id), el("span", {}, "|"),
-              i.status === "published" ? el("a", { href: "/" + (type === "pages" ? "page" : "blog") + "/" + i.slug, target: "_blank", rel: "noopener" }, "View") : el("span", { class: "muted" }, "Draft"),
+              i.status === "published" ? el("a", { href: type === "pages" ? "/" + i.slug : "/blog/" + i.slug, target: "_blank", rel: "noopener" }, "View") : el("span", { class: "muted" }, "Draft"),
               el("span", {}, "|"), el("button", { class: "link-delete", onclick: () => trashItem(type, i) }, "Delete"))),
           type === "posts" ? el("td", {}, i.author || "—") : null,
           el("td", { class: "nowrap" }, i.status === "published" ? "Published" : "Draft"),
@@ -1321,6 +1362,7 @@ function contentTable(type) {
   return el("div", {},
     pageTitle(cfg.one === "Page" ? "Pages" : "Posts", "#" + cfg.hash + "/new", "Add New"),
     statusLinks,
+    trashLinkLine(type),
     toolbar(bulk, el("button", { class: "button", onclick: () => bulkApply(type, bulk.value) }, "Apply"),
       monthSel, extraSel, el("button", { class: "button", onclick: applySearch }, "Filter"),
       el("span", { style: "flex:1" }), search, el("button", { class: "button", onclick: applySearch }, "Search")),
@@ -1371,6 +1413,7 @@ function productsTable() {
     : emptyBox(all.length ? "No products match these filters." : "No products yet. Click “Add New” to create one.");
   return el("div", {},
     pageTitle("Products", "#products/new", "Add New"),
+    trashLinkLine("products"),
     toolbar(bulk, el("button", { class: "button", onclick: bulkApplyProducts }, "Apply"), imgSel,
       el("button", { class: "button", onclick: applySearch }, "Filter"), el("span", { style: "flex:1" }), search,
       el("button", { class: "button", onclick: applySearch }, "Search")),
@@ -1606,6 +1649,7 @@ function servicesList() {
   const items = draft.services || [];
   return el("div", {},
     pageTitle("Services", "#services/new", "Add New"),
+    trashLinkLine("services"),
     items.length
       ? el("table", { class: "wp-list" },
           el("thead", {}, el("tr", {}, el("th", {}, "Title"), el("th", { style: "width:160px" }, "Category"), el("th", { style: "width:110px" }, "Status"), el("th", {}, "Address"))),
@@ -1623,7 +1667,7 @@ function servicesList() {
 async function deleteService(s) {
   if (!confirm("Delete “" + s.title + "”? It will be removed from the website.")) return;
   draft.services = draft.services.filter((x) => x.id !== s.id);
-  try { await api("/api/admin/content/services", { method: "PUT", body: JSON.stringify({ value: draft.services }) }); notice("Service deleted."); render(); }
+  try { await api("/api/admin/content/services", { method: "PUT", body: JSON.stringify({ value: draft.services }) }); trashCache = null; notice("Service deleted."); render(); }
   catch (e) { notice(e.message, "error"); }
 }
 function serviceNew() {
@@ -1710,6 +1754,517 @@ function designEditor() {
         one("footerTag", "Footer tagline"), one("footerCopy", "Footer copyright")),
     ),
     el("p", {}, el("button", { class: "button button-primary", onclick: () => saveKeys(["homeDesign"]) }, "Save Homepage Design")));
+}
+
+// ---------------- Orders ----------------
+const orderMoney = (n) => `${draft.settings.currency || "₹"}${Math.round(n).toLocaleString("en-IN")}`;
+const ORDER_STATUSES = [["pending", "Pending"], ["paid", "Paid"], ["processing", "Processing"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+let orderFilter = "all";
+function ordersList() {
+  const all = draft.orders || [];
+  const count = (k) => (k === "all" ? all.length : all.filter((o) => o.status === k).length);
+  const shown = all.filter((o) => orderFilter === "all" || o.status === orderFilter);
+  return el("div", {},
+    pageTitle("Orders"),
+    el("ul", { style: "list-style:none;display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px;padding:0;font-size:13px" },
+      [["all", "All"], ...ORDER_STATUSES].map(([k, l], n) => el("li", {},
+        n ? el("span", { class: "muted" }, " | ") : null,
+        el("button", { class: "link-delete", style: "color:" + (orderFilter === k ? "#1d2327;font-weight:600" : "#2271b1"), onclick: () => { orderFilter = k; render(); } }, l + " (" + count(k) + ")")))),
+    shown.length
+      ? el("table", { class: "wp-list" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Order"), el("th", { style: "width:130px" }, "Date"), el("th", {}, "Customer"), el("th", { style: "width:90px" }, "Items"), el("th", { style: "width:110px" }, "Total"), el("th", { style: "width:120px" }, "Status"))),
+          el("tbody", {}, shown.map((o) => el("tr", {},
+            el("td", {}, el("strong", {}, link(o.number, "orders/" + o.id))),
+            el("td", { class: "nowrap" }, new Date(o.date).toLocaleDateString("en-GB")),
+            el("td", {}, o.customer.name, el("br"), el("span", { class: "description" }, o.customer.email)),
+            el("td", {}, String(o.items.reduce((s, i) => s + i.qty, 0))),
+            el("td", { class: "nowrap" }, orderMoney(o.total)),
+            el("td", {}, (ORDER_STATUSES.find(([k]) => k === o.status) || [0, o.status])[1])))))
+      : emptyBox(all.length ? "No orders with this status." : "No orders yet. Orders placed on the website appear here."));
+}
+function orderDetail(id) {
+  const o = (draft.orders || []).find((x) => x.id === id);
+  if (!o) return emptyBox("This order no longer exists.");
+  let status = o.status;
+  let note = "";
+  const save = async (extra = {}) => {
+    try {
+      await api("/api/admin/orders/" + o.id, { method: "PUT", body: JSON.stringify({ status, ...extra }) });
+      draft = await api("/api/admin/content");
+      notice(extra.resend ? "Email sent to the customer (see Store > Email log)." : "Order updated.");
+      render();
+    } catch (e) { notice(e.message, "error"); }
+  };
+  const statusSel = selectIn(status, ORDER_STATUSES, (v) => { status = v; });
+  const noteIn = areaIn("", (v) => { note = v; }, { rows: 2, class: "wide", placeholder: "Only visible to the store team" });
+  return el("div", {},
+    el("h1", {}, "Order " + o.number, el("a", { class: "page-title-action", href: "#orders", onclick: (e) => { e.preventDefault(); navigate("orders"); } }, "← All orders")),
+    el("div", { class: "edit-layout" },
+      el("div", {},
+        postbox("Items",
+          el("table", { class: "wp-list" },
+            el("thead", {}, el("tr", {}, el("th", {}, "Product"), el("th", { style: "width:70px" }, "Qty"), el("th", { style: "width:120px" }, "Total"))),
+            el("tbody", {}, o.items.map((i) => el("tr", {},
+              el("td", {}, el("strong", {}, i.name), i.summary?.length ? el("div", { class: "description" }, i.summary.join(" · ")) : null),
+              el("td", {}, String(i.qty)), el("td", {}, orderMoney(i.lineTotal)))))),
+          el("p", { style: "text-align:right;margin:12px 0 0;line-height:1.8" },
+            "Subtotal " + orderMoney(o.subtotal) + (o.discount ? " · Discount" + (o.couponCode ? " (" + o.couponCode + ")" : "") + " −" + orderMoney(o.discount) : "") +
+            " · Shipping " + (o.shipping === 0 ? "free" : orderMoney(o.shipping || 0)) + (o.tax ? " · Tax " + orderMoney(o.tax) : "") + " · ",
+            el("strong", {}, "Total " + orderMoney(o.total)))),
+        postbox("Customer",
+          formTable(
+            ["Name", o.customer.name], ["Email", o.customer.email], ["Phone", o.customer.phone || "—"],
+            ["Delivery address", [o.address.line, o.address.city, o.address.state, o.address.pincode, o.address.country].filter(Boolean).join(", ")],
+            ["Shipping", o.shippingLabel || "—"],
+            ["Payment", o.paymentTitle || (o.payment === "bank" ? "Bank transfer" : "Cash on delivery")],
+            ["Customer notes", o.notes || "—"])),
+        postbox("Order notes (internal)",
+          (o.adminNotes || []).length
+            ? el("ul", { style: "margin:0 0 12px;padding-left:18px;font-size:13px" }, o.adminNotes.map((n) => el("li", {}, new Date(n.date).toLocaleString("en-GB") + " — " + n.text)))
+            : el("p", { class: "description" }, "No notes yet."),
+          formTable(["Add a note", noteIn]),
+          el("p", { style: "margin-top:10px" }, el("button", { class: "button", onclick: () => { if (note.trim()) save({ adminNote: note }); } }, "Add note")))),
+      el("div", { class: "side" },
+        postbox("Status",
+          el("p", {}, "Placed " + new Date(o.date).toLocaleString("en-GB")),
+          el("p", {}, "Status: ", statusSel),
+          el("p", { class: "description" }, "Changing the status emails the customer if that email is turned on. Cancelling puts the items back in stock."),
+          el("div", { class: "box-actions", style: "margin:12px -14px -14px;border-radius:0" },
+            el("button", { class: "link-delete", onclick: () => save({ resend: true }) }, "Resend email"),
+            el("button", { class: "button button-primary", onclick: () => save({}) }, "Update"))))));
+}
+
+// ---------------- Store settings (Settings > Store) ----------------
+function storeSettings() {
+  const s = draft.settings;
+  const mark = () => touch("settings");
+  return el("div", {},
+    postbox("Prices and shipping",
+      formTable(
+        ["Currency symbol", textIn(s.currency, (v) => { s.currency = v; mark(); }, { class: "narrow" })],
+        ["Shipping fee", textIn(String(s.shippingFee ?? 0), (v) => { s.shippingFee = Math.max(0, Math.floor(Number(v) || 0)); mark(); }, { class: "narrow" })],
+        ["Free shipping above", textIn(String(s.freeShippingAbove ?? 0), (v) => { s.freeShippingAbove = Math.max(0, Math.floor(Number(v) || 0)); mark(); }, { class: "narrow" }), "Orders at or above this amount ship free. Use 0 for always free shipping."],
+        ["Tax (%)", textIn(String(s.taxRate ?? 0), (v) => { s.taxRate = Math.max(0, Number(v) || 0); mark(); }, { class: "narrow" }), "Added to the order total. Use 0 for no tax."])),
+    postbox("Payment methods",
+      checkIn(!!s.paymentCod, "Cash on delivery", (v) => { s.paymentCod = v; mark(); }),
+      el("div", { style: "height:10px" }),
+      checkIn(!!s.paymentBank, "Bank transfer", (v) => { s.paymentBank = v; mark(); }),
+      el("div", { style: "height:12px" }),
+      formTable(["Bank details", areaIn(s.bankDetails, (v) => { s.bankDetails = v; mark(); }, { rows: 5, class: "wide" }), "Shown to customers who choose bank transfer."])),
+    el("p", {}, el("button", { class: "button button-primary", onclick: () => saveKeys(["settings"]) }, "Save Settings")));
+}
+function shopBox(p) {
+  p.shop = p.shop || { enabled: false };
+  const sh = p.shop;
+  const mark = () => touch("products");
+  return postbox("Shop",
+    checkIn(!!sh.enabled, "Sell this product in the shop", (v) => { sh.enabled = v; mark(); }),
+    el("div", { style: "height:10px" }),
+    formTable(
+      ["Category", textIn(sh.category || "", (v) => { sh.category = v; mark(); }, { class: "narrow", placeholder: "e.g. Electronics" })],
+      ["SKU", textIn(sh.sku || "", (v) => { sh.sku = v; mark(); }, { class: "narrow" })],
+      ["Stock", textIn(sh.stock === null || sh.stock === undefined ? "" : String(sh.stock), (v) => { sh.stock = v.trim() === "" ? null : Math.max(0, Math.floor(Number(v) || 0)); mark(); }, { class: "narrow", placeholder: "Empty = unlimited" })],
+      ["Featured", checkIn(!!sh.featured, "Highlight on the shop page", (v) => { sh.featured = v; mark(); })]),
+    el("p", { class: "description" }, "The price comes from the product's base price and options. Customers can buy it when the product is enabled and in stock."));
+}
+
+// ---------------- Store (shipping, tax, payments, coupons, emails) ----------------
+let storeCache = null;
+const csv = (list, onChange) => textIn((list || []).join(", "), (v) => onChange(v.split(",").map((x) => x.trim()).filter(Boolean)), { class: "wide", placeholder: "Comma separated" });
+async function loadStore() { storeCache = await api("/api/admin/store"); render(); }
+async function saveStore(keys) {
+  const body = {};
+  keys.forEach((k) => { body[k] = storeCache[k]; });
+  try {
+    await api("/api/admin/store", { method: "PUT", body: JSON.stringify(body) });
+    notice("Saved.");
+    storeCache = null;
+    loadStore();
+  } catch (e) { notice(e.message, "error"); }
+}
+const ruleFields = (rule, mark) => formTable(
+  ["Name", textIn(rule.name, (v) => { rule.name = v; mark(); }, { class: "wide" })],
+  ["Countries", csv(rule.countries, (v) => { rule.countries = v; mark(); }), "Country codes such as IN or US. Use * for every country."],
+  ["States (optional)", csv(rule.states, (v) => { rule.states = v; mark(); }), "Leave empty for every state."],
+  ["Postcode starts with (optional)", csv(rule.postcodes, (v) => { rule.postcodes = v; mark(); }), "For example 1410, 1411. Leave empty for every postcode."],
+  ["Enabled", checkIn(rule.enabled !== false, "Use this rule", (v) => { rule.enabled = v; mark(); })]);
+function storePage(tab) {
+  if (!storeCache) { loadStore().catch((e) => notice(e.message, "error")); return emptyBox("Loading store…"); }
+  const s = storeCache;
+  const t = tab || "shipping";
+  const mark = () => {};
+  const tabs = [["shipping", "Shipping"], ["tax", "Tax"], ["payments", "Payments"], ["coupons", "Coupons"], ["emails", "Email templates"], ["smtp", "Email server"], ["log", "Email log"]];
+  const nav = el("ul", { style: "list-style:none;display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;padding:0;font-size:13px" },
+    tabs.map(([k, label], n) => el("li", {},
+      n ? el("span", { class: "muted" }, " | ") : null,
+      el("button", { class: "link-delete", style: "color:" + (t === k ? "#1d2327;font-weight:600" : "#2271b1"), onclick: () => navigate("store/" + k) }, label))));
+  let body;
+
+  if (t === "shipping") {
+    body = el("div", {},
+      el("p", { class: "description" }, "Zones are checked from top to bottom. The first zone that matches the address is used. Each zone offers its enabled methods at checkout."),
+      s.shippingZones.map((z, zi) => closedBox((z.name || "Zone") + (z.enabled === false ? " (off)" : ""),
+        formTable(
+          ["Zone name", textIn(z.name, (v) => { z.name = v; }, { class: "wide" })],
+          ["Countries", csv(z.countries, (v) => { z.countries = v; }), "Codes such as IN, US. Use * for everywhere."],
+          ["States (optional)", csv(z.states, (v) => { z.states = v; }), "Leave empty for every state."],
+          ["Postcode starts with (optional)", csv(z.postcodes, (v) => { z.postcodes = v; }), "For example 1410. Leave empty for every postcode."],
+          ["Enabled", checkIn(z.enabled !== false, "Use this zone", (v) => { z.enabled = v; })]),
+        el("p", { style: "margin:12px 0 6px;font-weight:600" }, "Shipping methods"),
+        el("table", { class: "wp-list" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Method"), el("th", { style: "width:130px" }, "Type"), el("th", { style: "width:110px" }, "Cost"), el("th", { style: "width:130px" }, "Min. order"), el("th", { style: "width:90px" }, "On"), el("th", { style: "width:80px" }, ""))),
+          el("tbody", {}, z.methods.map((m, mi) => el("tr", {},
+            el("td", {}, textIn(m.label, (v) => { m.label = v; })),
+            el("td", {}, selectIn(m.type, [["flat", "Flat rate"], ["free", "Free (above min. order)"], ["pickup", "Local pickup"]], (v) => { m.type = v; })),
+            el("td", {}, textIn(String(m.cost ?? 0), (v) => { m.cost = Math.max(0, Number(v) || 0); })),
+            el("td", {}, textIn(String(m.minOrder ?? 0), (v) => { m.minOrder = Math.max(0, Number(v) || 0); })),
+            el("td", {}, checkIn(m.enabled !== false, "", (v) => { m.enabled = v; })),
+            el("td", {}, el("button", { class: "link-delete", onclick: () => { z.methods.splice(mi, 1); render(); } }, "Remove")))))),
+        el("p", { style: "margin-top:8px" }, el("button", { class: "button button-small", onclick: () => { z.methods.push({ id: "m-" + Date.now().toString(36), type: "flat", label: "New method", cost: 0, minOrder: 0, enabled: true }); render(); } }, "Add method")),
+        el("p", { style: "margin-top:10px" }, el("button", { class: "link-delete", onclick: () => { s.shippingZones.splice(zi, 1); render(); } }, "Delete this zone"))),
+      ),
+      el("p", { style: "margin-top:12px" }, el("button", { class: "button", onclick: () => { s.shippingZones.push({ id: "z-" + Date.now().toString(36), name: "New zone", countries: ["IN"], states: [], postcodes: [], enabled: true, methods: [] }); render(); } }, "Add zone")),
+      el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["shippingZones"]) }, "Save shipping")));
+  }
+
+  if (t === "tax") {
+    body = el("div", {},
+      el("p", { class: "description" }, "Tax is added to the products after discounts. Prices shown on the site do not include tax. The first matching rule is used."),
+      s.taxRules.map((r, i) => closedBox((r.name || "Tax rule") + " · " + (r.rate || 0) + "%", ruleFields(r, mark),
+        formTable(["Rate (%)", textIn(String(r.rate ?? 0), (v) => { r.rate = Math.max(0, Number(v) || 0); }, { class: "narrow" })]),
+        el("p", { style: "margin-top:8px" }, el("button", { class: "link-delete", onclick: () => { s.taxRules.splice(i, 1); render(); } }, "Delete this rule")))),
+      el("p", { style: "margin-top:12px" }, el("button", { class: "button", onclick: () => { s.taxRules.push({ id: "t-" + Date.now().toString(36), name: "New tax rule", countries: ["IN"], states: [], postcodes: [], rate: 0, enabled: true }); render(); } }, "Add tax rule")),
+      el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["taxRules"]) }, "Save tax")));
+  }
+
+  if (t === "payments") {
+    body = el("div", {},
+      el("p", { class: "description" }, "Payment methods shown at checkout. Online card payments are not connected yet; these are offline methods you confirm yourself."),
+      s.payments.map((p, i) => closedBox((p.title || "Payment method") + (p.enabled ? "" : " (off)"),
+        formTable(
+          ["Title", textIn(p.title, (v) => { p.title = v; }, { class: "wide" })],
+          ["Short description", textIn(p.description, (v) => { p.description = v; }, { class: "wide" }), "Shown under the name at checkout."],
+          ["Instructions", areaIn(p.instructions, (v) => { p.instructions = v; }, { rows: 4, class: "wide" }), "Shown to the customer after they order (for example bank details)."],
+          ["Enabled", checkIn(!!p.enabled, "Offer this method at checkout", (v) => { p.enabled = v; })]),
+        ["cod", "bank", "cheque"].includes(p.id) ? null : el("p", { style: "margin-top:8px" }, el("button", { class: "link-delete", onclick: () => { s.payments.splice(i, 1); render(); } }, "Delete this method")))),
+      el("p", { style: "margin-top:12px" }, el("button", { class: "button", onclick: () => { s.payments.push({ id: "custom-" + Date.now().toString(36), title: "New payment method", description: "", enabled: false, instructions: "" }); render(); } }, "Add payment method")),
+      el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["payments"]) }, "Save payments")));
+  }
+
+  if (t === "coupons") {
+    body = el("div", {},
+      el("p", { class: "description" }, "Customers enter a coupon code at checkout. Percentage coupons take a share of the subtotal; fixed coupons take an amount off."),
+      el("table", { class: "wp-list" },
+        el("thead", {}, el("tr", {}, el("th", {}, "Code"), el("th", { style: "width:130px" }, "Type"), el("th", { style: "width:100px" }, "Amount"), el("th", { style: "width:120px" }, "Min. order"), el("th", { style: "width:150px" }, "Expires"), el("th", { style: "width:110px" }, "Usage limit"), el("th", { style: "width:80px" }, "Used"), el("th", { style: "width:70px" }, "On"), el("th", { style: "width:80px" }, ""))),
+        el("tbody", {}, s.coupons.map((c, i) => el("tr", {},
+          el("td", {}, textIn(c.code, (v) => { c.code = v.toUpperCase().replace(/\s/g, ""); })),
+          el("td", {}, selectIn(c.type, [["percent", "Percent %"], ["fixed", "Fixed amount"]], (v) => { c.type = v; })),
+          el("td", {}, textIn(String(c.amount ?? 0), (v) => { c.amount = Math.max(0, Number(v) || 0); })),
+          el("td", {}, textIn(String(c.minOrder ?? 0), (v) => { c.minOrder = Math.max(0, Number(v) || 0); })),
+          el("td", {}, el("input", { type: "date", value: c.expires || "", onchange: (e) => { c.expires = e.target.value; } })),
+          el("td", {}, textIn(c.usageLimit == null ? "" : String(c.usageLimit), (v) => { c.usageLimit = v.trim() === "" ? null : Math.max(1, Math.floor(Number(v) || 1)); }, { placeholder: "Unlimited" })),
+          el("td", { class: "nowrap" }, String(c.used || 0)),
+          el("td", {}, checkIn(c.enabled !== false, "", (v) => { c.enabled = v; })),
+          el("td", {}, el("button", { class: "link-delete", onclick: () => { s.coupons.splice(i, 1); render(); } }, "Remove")))))),
+      el("p", { style: "margin-top:10px" }, el("button", { class: "button", onclick: () => { s.coupons.push({ id: "c-" + Date.now().toString(36), code: "NEWCODE", type: "percent", amount: 10, minOrder: 0, expires: "", usageLimit: null, used: 0, enabled: true }); render(); } }, "Add coupon")),
+      el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["coupons"]) }, "Save coupons")));
+  }
+
+  if (t === "emails") {
+    const e = s.emails;
+    const names = { adminNew: "New order (to the store)", received: "Order received (to the customer)", processing: "Order being prepared", shipped: "Order shipped", delivered: "Order delivered", cancelled: "Order cancelled", refunded: "Order refunded" };
+    body = el("div", {},
+      postbox("Sender",
+        formTable(
+          ["Sender name", textIn(e.fromName, (v) => { e.fromName = v; })],
+          ["Sender email", textIn(e.fromEmail, (v) => { e.fromEmail = v; }, { type: "email" }), "The address emails come from. Must be allowed by your email server."],
+          ["Store email", textIn(e.adminEmail, (v) => { e.adminEmail = v; }, { type: "email" }), "Receives a copy of every new order."])),
+      Object.keys(names).map((k) => closedBox(names[k] + (e.templates[k].enabled ? "" : " (off)"),
+        formTable(
+          ["Send this email", checkIn(!!e.templates[k].enabled, "On", (v) => { e.templates[k].enabled = v; })],
+          ["Subject", textIn(e.templates[k].subject, (v) => { e.templates[k].subject = v; }, { class: "wide" })],
+          ["Message", areaIn(e.templates[k].body, (v) => { e.templates[k].body = v; }, { rows: 7, class: "wide" })]))),
+      el("p", { class: "description" }, "Placeholders: {order_number} {customer_name} {customer_email} {total} {subtotal} {shipping} {payment} {payment_instructions} {items} {address} {status} {store_name}"),
+      el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["emails"]) }, "Save email templates")));
+  }
+
+  if (t === "smtp") {
+    const m = s.smtp;
+    const testTo = el("input", { type: "email", placeholder: "you@example.com", style: "max-width:260px" });
+    body = el("div", {},
+      postbox("Email server (SMTP)",
+        el("p", { class: "description", style: "margin-bottom:10px" }, "Use the details from your email provider (for example Gmail, Zoho, Amazon SES or your web host). Port 587 with STARTTLS is the usual choice."),
+        formTable(
+          ["Host", textIn(m.host, (v) => { m.host = v.trim(); }, { placeholder: "smtp.example.com" })],
+          ["Port", textIn(String(m.port ?? 587), (v) => { m.port = Number(v) || 587; }, { class: "narrow" })],
+          ["Encryption", selectIn(m.secure || "starttls", [["starttls", "STARTTLS (port 587)"], ["ssl", "SSL/TLS (port 465)"], ["none", "None (port 25)"]], (v) => { m.secure = v; })],
+          ["Username", textIn(m.user, (v) => { m.user = v; }, { placeholder: "your login" })],
+          ["Password", textIn(m.pass, (v) => { m.pass = v; }, { type: "password" }), "Shown as stars when saved. Type a new one to change it."]),
+        el("p", {}, el("button", { class: "button button-primary", onclick: () => saveStore(["smtp"]) }, "Save email server"))),
+      postbox("Send a test email",
+        el("p", { class: "description", style: "margin-bottom:10px" }, "Save the email server details first, then send a test."),
+        el("div", { style: "display:flex;gap:8px;align-items:center" }, testTo,
+          el("button", { class: "button", onclick: async () => {
+            try {
+              const r = await api("/api/admin/email/test", { method: "POST", body: JSON.stringify({ to: testTo.value }) });
+              r.ok ? notice("Test email sent.") : notice(r.error || "The test email could not be sent.", "error");
+              storeCache = null; loadStore();
+            } catch (err) { notice(err.message, "error"); }
+          } }, "Send test"))));
+  }
+
+  if (t === "log") {
+    const log = s.emailLog || [];
+    body = el("div", {},
+      el("p", { class: "description" }, "The last 200 emails the store tried to send. Failed and skipped emails show the reason."),
+      el("p", { style: "margin:8px 0" }, el("button", { class: "button", onclick: () => { storeCache = null; loadStore(); } }, "Refresh")),
+      log.length
+        ? el("table", { class: "wp-list" },
+            el("thead", {}, el("tr", {}, el("th", { style: "width:150px" }, "When"), el("th", {}, "To"), el("th", {}, "Subject"), el("th", { style: "width:100px" }, "Status"), el("th", {}, "Note"))),
+            el("tbody", {}, log.map((e) => el("tr", {},
+              el("td", { class: "nowrap" }, new Date(e.date).toLocaleString("en-GB")),
+              el("td", {}, e.to || "—"), el("td", {}, e.subject),
+              el("td", {}, e.status === "sent" ? "Sent" : e.status === "failed" ? "Failed" : "Not sent"),
+              el("td", { class: "description" }, e.error || "")))))
+        : emptyBox("No emails yet."));
+  }
+
+  return el("div", {}, pageTitle("Store"), nav, body);
+}
+
+// ---------------- Dashboard: stats, charts and recent activity ----------------
+let dashCache = null;
+let dashTimer = null;
+const onDashboard = () => ((location.hash.replace("#", "").split("/")[0]) || "dashboard") === "dashboard";
+// Fetches the latest store data (orders, products, media, users, enquiries) and redraws the dashboard
+async function refreshDash() {
+  if (!onDashboard()) { clearInterval(dashTimer); dashTimer = null; return; }
+  try {
+    const [fresh, media, users] = await Promise.all([api("/api/admin/content"), api("/api/admin/media"), api("/api/admin/users").catch(() => ({ users: [] }))]);
+    draft = fresh;
+    dashCache = { media: media.items, users: users.users, at: Date.now() };
+    render();
+  } catch (e) { /* try again on the next refresh */ }
+}
+async function loadDash() {
+  await refreshDash();
+}
+// Keep the dashboard live while it is open: every 20 seconds, and when the browser tab is brought back
+if (!window.__dashWatch) {
+  window.__dashWatch = true;
+  window.addEventListener("focus", () => { if (onDashboard() && dashCache) refreshDash(); });
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function svgBars(values, labels, color, label) {
+  const W = 640, H = 220, pad = 40;
+  const max = Math.max(1, ...values);
+  const bw = (W - pad * 2) / values.length;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}">`;
+  for (let g = 0; g <= 4; g++) {
+    const y = H - pad - ((H - pad * 2) * g) / 4;
+    out += `<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" stroke="#eef1f7"/><text x="${pad - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8a94b3">${Math.round((max * g) / 4)}</text>`;
+  }
+  values.forEach((v, i) => {
+    const h = ((H - pad * 2) * v) / max;
+    const x = pad + i * bw + bw * 0.15;
+    out += `<rect x="${x}" y="${H - pad - h}" width="${bw * 0.7}" height="${h}" rx="4" fill="${color}"><title>${esc(labels[i])}: ${v}</title></rect>`;
+    if (i % Math.ceil(values.length / 8) === 0) out += `<text x="${x + bw * 0.35}" y="${H - pad + 16}" text-anchor="middle" font-size="11" fill="#8a94b3">${esc(labels[i])}</text>`;
+  });
+  return out + "</svg>";
+}
+function svgDonut(parts) {
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  const r = 54, c = 2 * Math.PI * r;
+  let off = 0;
+  let out = `<svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Order status"><circle cx="80" cy="80" r="${r}" fill="none" stroke="#eef1f7" stroke-width="18"/>`;
+  if (total) parts.filter((p) => p.value).forEach((p) => {
+    const len = (c * p.value) / total;
+    out += `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(p.label)}: ${p.value}</title></circle>`;
+    off += len;
+  });
+  return out + `<text x="80" y="78" text-anchor="middle" font-size="22" font-weight="700" fill="#1d2327">${total}</text><text x="80" y="96" text-anchor="middle" font-size="11" fill="#8a94b3">orders</text></svg>`;
+}
+function dashboard() {
+  if (!dashCache) { loadDash().catch((e) => notice(e.message, "error")); return emptyBox("Loading dashboard…"); }
+  // Data older than a few seconds is refreshed in the background; the current figures are shown meanwhile
+  if (Date.now() - (dashCache.at || 0) > 5000) refreshDash();
+  if (!dashTimer) dashTimer = setInterval(refreshDash, 20000);
+  const d = draft;
+  const orders = d.orders || [];
+  const cur = d.settings.currency || "₹";
+  const live = orders.filter((o) => o.status !== "cancelled" && o.status !== "refunded");
+  const revenue = live.reduce((s, o) => s + o.total, 0);
+  const pubCount = (list) => (list || []).filter((x) => x.status === "published").length;
+  const enquiries = d.enquiries || [];
+  const media = dashCache.media;
+
+  // Stat cards
+  const stats = [
+    { label: "Products", value: d.products.length, sub: `${d.products.filter((p) => p.shop?.enabled).length} for sale`, hash: "products", color: "#2f5bff" },
+    { label: "Orders", value: orders.length, sub: `${orders.filter((o) => o.status === "pending").length} waiting`, hash: "orders", color: "#7c3aed" },
+    { label: "Revenue", value: cur + Math.round(revenue).toLocaleString("en-IN"), sub: "excludes cancelled and refunded", hash: "orders", color: "#059669" },
+    { label: "Pages", value: d.pages.length, sub: `${pubCount(d.pages)} published`, hash: "pages", color: "#0ea5e9" },
+    { label: "Posts", value: d.posts.length, sub: `${pubCount(d.posts)} published`, hash: "posts", color: "#f59e0b" },
+    { label: "Services", value: (d.services || []).length, sub: `${pubCount(d.services)} published`, hash: "services", color: "#14b8a6" },
+    { label: "Media files", value: media.length, sub: `${media.filter((m) => m.source === "Uploaded").length} uploaded`, hash: "media", color: "#ec4899" },
+    { label: "Enquiries", value: enquiries.length, sub: "from the website", hash: "enquiries", color: "#ef4444" },
+    { label: "Users", value: dashCache.users.length, sub: "team accounts", hash: "users", color: "#64748b" },
+    { label: "Option sets", value: (d.optionSets || []).length, sub: "reusable option groups", hash: "library", color: "#84cc16" },
+  ];
+  const cards = el("div", { class: "dash-stats" }, stats.map((s) => el("button", { class: "dash-stat", style: "--c:" + s.color, onclick: () => navigate(s.hash) },
+    el("span", { class: "dash-stat-label" }, s.label),
+    el("span", { class: "dash-stat-value" }, String(s.value)),
+    el("span", { class: "dash-stat-sub" }, s.sub))));
+
+  // Orders and revenue for the last 30 days
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    days.push(dt.toISOString().slice(0, 10));
+  }
+  const dayOf = (o) => new Date(o.date).toISOString().slice(0, 10);
+  const revByDay = days.map((day) => Math.round(live.filter((o) => dayOf(o) === day).reduce((s, o) => s + o.total, 0)));
+  const ordByDay = days.map((day) => orders.filter((o) => dayOf(o) === day).length);
+  const dayLabels = days.map((x) => x.slice(5));
+  const revChart = el("div", { class: "dash-chart" });
+  revChart.innerHTML = svgBars(revByDay, dayLabels.map((l, i) => `${l}: ${cur}${revByDay[i]}`), "#2f5bff", "Revenue last 30 days");
+  const ordChart = el("div", { class: "dash-chart" });
+  ordChart.innerHTML = svgBars(ordByDay, dayLabels, "#7c3aed", "Orders last 30 days");
+
+  // Order status donut
+  const statusColors = { pending: "#f59e0b", paid: "#10b981", processing: "#6366f1", shipped: "#0ea5e9", delivered: "#16a34a", cancelled: "#ef4444", refunded: "#94a3b8" };
+  const statusParts = ORDER_STATUSES.map(([k, label]) => ({ label, value: orders.filter((o) => o.status === k).length, color: statusColors[k] }));
+  const donut = el("div", { class: "dash-donut" });
+  donut.innerHTML = svgDonut(statusParts);
+  const legend = el("ul", { class: "dash-legend" }, statusParts.map((p) => el("li", {}, el("i", { style: "background:" + p.color }), p.label, el("b", {}, String(p.value)))));
+
+  // Content totals
+  const content = [
+    { label: "Products", value: d.products.length, color: "#2f5bff" },
+    { label: "Pages", value: d.pages.length, color: "#0ea5e9" },
+    { label: "Posts", value: d.posts.length, color: "#f59e0b" },
+    { label: "Services", value: (d.services || []).length, color: "#14b8a6" },
+    { label: "Media", value: media.length, color: "#ec4899" },
+    { label: "Enquiries", value: enquiries.length, color: "#ef4444" },
+    { label: "Users", value: dashCache.users.length, color: "#64748b" },
+  ];
+  const maxContent = Math.max(1, ...content.map((c) => c.value));
+  const contentBars = el("div", { class: "dash-hbars" }, content.map((c) => el("div", { class: "dash-hbar" },
+    el("span", {}, c.label),
+    el("div", { class: "dash-track" }, el("div", { class: "dash-fill", style: `width:${(c.value / maxContent) * 100}%;background:${c.color}` })),
+    el("b", {}, String(c.value)))));
+
+  // Stock levels (products that track stock)
+  const tracked = d.products.filter((p) => p.shop && p.shop.stock !== null && p.shop.stock !== undefined);
+  const maxStock = Math.max(1, ...tracked.map((p) => p.shop.stock));
+  const stockBars = tracked.length
+    ? el("div", { class: "dash-hbars" }, tracked.map((p) => el("div", { class: "dash-hbar" },
+        el("span", {}, p.name),
+        el("div", { class: "dash-track" }, el("div", { class: "dash-fill", style: `width:${(p.shop.stock / maxStock) * 100}%;background:${p.shop.stock <= 5 ? "#ef4444" : "#10b981"}` })),
+        el("b", {}, String(p.shop.stock)))))
+    : emptyBox("No products have stock tracking turned on.");
+
+  // Recent orders and enquiries
+  const recentOrders = orders.slice(0, 5);
+  const recentEnq = enquiries.slice(0, 5);
+
+  return el("div", { class: "dash" },
+    el("div", { class: "dash-head" },
+      el("h1", {}, "Dashboard"),
+      el("span", { class: "description" }, "Updates automatically · last updated " + new Date(dashCache.at || Date.now()).toLocaleTimeString("en-GB")),
+      el("button", { class: "button", onclick: () => refreshDash() }, "Refresh")),
+    cards,
+    el("div", { class: "dash-grid" },
+      el("section", { class: "dash-card dash-span2" },
+        el("h2", {}, "Revenue, last 30 days"), revChart),
+      el("section", { class: "dash-card" },
+        el("h2", {}, "Order status"), el("div", { class: "dash-donut-wrap" }, donut, legend))),
+    el("div", { class: "dash-grid" },
+      el("section", { class: "dash-card dash-span2" },
+        el("h2", {}, "Orders, last 30 days"), ordChart),
+      el("section", { class: "dash-card" },
+        el("h2", {}, "Website content"), contentBars)),
+    el("div", { class: "dash-grid" },
+      el("section", { class: "dash-card dash-span2" },
+        el("h2", {}, "Stock levels"), el("p", { class: "description" }, "Red bars are running low (5 or fewer)."), stockBars),
+      el("section", { class: "dash-card" },
+        el("h2", {}, "Quick actions"),
+        el("div", { class: "dash-actions" },
+          el("button", { class: "button", onclick: () => navigate("products/new") }, "Add a product"),
+          el("button", { class: "button", onclick: () => navigate("pages") }, "Edit pages"),
+          el("button", { class: "button", onclick: () => navigate("store") }, "Store settings"),
+          el("button", { class: "button", onclick: () => navigate("menu") }, "Header & footer")))),
+    el("div", { class: "dash-grid" },
+      el("section", { class: "dash-card dash-span2" },
+        el("h2", {}, "Recent orders"),
+        recentOrders.length
+          ? el("table", { class: "wp-list" }, el("tbody", {}, recentOrders.map((o) => el("tr", {},
+              el("td", {}, link(o.number, "orders/" + o.id)), el("td", {}, o.customer.name),
+              el("td", {}, orderMoney(o.total)),
+              el("td", {}, (ORDER_STATUSES.find(([k]) => k === o.status) || [0, o.status])[1]),
+              el("td", { class: "nowrap description" }, new Date(o.date).toLocaleDateString("en-GB"))))))
+          : el("p", { class: "description" }, "No orders yet.")),
+      el("section", { class: "dash-card" },
+        el("h2", {}, "Recent enquiries"),
+        recentEnq.length
+          ? el("ul", { class: "dash-list" }, recentEnq.map((e) => el("li", {}, el("strong", {}, e.name), el("span", { class: "description" }, " · " + e.email))))
+          : el("p", { class: "description" }, "No enquiries yet."))));
+}
+
+// ---------------- Trash (pages, posts, services, products) ----------------
+let trashCache = null;
+async function loadTrash() {
+  trashCache = await api("/api/admin/trash");
+  render();
+}
+function ensureTrash() {
+  if (!trashCache) loadTrash().catch(() => {});
+}
+// "Trash (n)" link shown above each list
+function trashLinkLine(type) {
+  const n = trashCache ? trashCache.filter((t) => t.type === type).length : null;
+  ensureTrash();
+  return el("div", { style: "font-size:13px;margin:0 0 10px" },
+    el("a", { href: "#trash/" + type, onclick: (e) => { e.preventDefault(); navigate("trash/" + type); } }, "Trash" + (n === null ? "" : " (" + n + ")")));
+}
+function trashPage(type) {
+  const labels = { pages: "Pages", posts: "Posts", services: "Services", products: "Products" };
+  if (!labels[type]) return emptyBox("Choose a list to see its trash.");
+  if (type === "posts" && !can("posts")) return emptyBox("You don’t have permission to view this.");
+  if (type !== "posts" && !can("content")) return emptyBox("You don’t have permission to view this.");
+  if (!trashCache) { loadTrash().catch((e) => notice(e.message, "error")); return emptyBox("Loading trash…"); }
+  const items = trashCache.filter((t) => t.type === type);
+  const act = async (fn, msg) => {
+    try {
+      await fn();
+      notice(msg);
+      draft = await api("/api/admin/content");
+      trashCache = null;
+      loadTrash();
+    } catch (e) { notice(e.message, "error"); }
+  };
+  return el("div", {},
+    pageTitle("Trash · " + labels[type]),
+    el("p", { class: "description" }, "Items deleted from " + labels[type].toLowerCase() + " wait here. Restore brings an item back exactly as it was."),
+    el("p", { style: "margin:8px 0 12px" }, el("a", { href: "#" + type, onclick: (e) => { e.preventDefault(); navigate(type); } }, "← Back to " + labels[type].toLowerCase())),
+    items.length
+      ? el("table", { class: "wp-list" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Title"), el("th", { style: "width:200px" }, "Address"), el("th", { style: "width:170px" }, "Deleted"), el("th", { style: "width:230px" }, "Actions"))),
+          el("tbody", {}, items.map((t) => el("tr", {},
+            el("td", {}, el("strong", {}, t.title)),
+            el("td", { class: "description" }, t.address || "—"),
+            el("td", { class: "nowrap" }, new Date(t.deletedAt).toLocaleString("en-GB")),
+            el("td", {},
+              el("button", { class: "button button-small", onclick: () => act(() => api("/api/admin/trash/" + t.id + "/restore", { method: "POST" }), "Restored.") }, "Restore"), " ",
+              el("button", { class: "link-delete", onclick: () => {
+                if (confirm("Delete “" + t.title + "” permanently? This cannot be undone.")) act(() => api("/api/admin/trash/" + t.id, { method: "DELETE" }), "Deleted permanently.");
+              } }, "Delete permanently"))))))
+      : emptyBox("The trash is empty."),
+    items.length
+      ? el("p", { style: "margin-top:12px" }, el("button", { class: "link-delete", onclick: () => {
+          if (confirm("Permanently delete everything in the " + labels[type].toLowerCase() + " trash? This cannot be undone.")) act(() => api("/api/admin/trash/empty", { method: "POST", body: JSON.stringify({ type }) }), "Trash emptied.");
+        } }, "Empty trash"))
+      : null);
 }
 
 // ---------------- Enquiries

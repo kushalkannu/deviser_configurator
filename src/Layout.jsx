@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useContent } from "./content.jsx";
+import { useCart } from "./cart.jsx";
+import { useWishlist } from "./wishlist.jsx";
 
 // Reveals sections as they scroll into view
 export function useReveal() {
@@ -25,6 +27,8 @@ export function useReveal() {
 export function SiteHeader() {
   const { headerMenu, settings: s } = useContent();
   const [open, setOpen] = useState(false);
+  const cartCount = useCart()?.count || 0;
+  const wishCount = useWishlist()?.count || 0;
   const logo = s.logoUrl
     ? <img src={s.logoUrl} alt={s.brandName} style={{ height: 36, width: "auto" }} />
     : <>{s.brandName}<span style={{ color: "#285bd6" }}>{s.brandAccent}</span></>;
@@ -38,6 +42,8 @@ export function SiteHeader() {
               ? <a key={item.href + item.label} href={item.href} target="_blank" rel="noopener" onClick={() => setOpen(false)}>{item.label}</a>
               : <Link key={item.href + item.label} to={item.href} onClick={() => setOpen(false)}>{item.label}</Link>)}
           </div>
+          <Link className="cart-link" to="/wishlist" aria-label={`Wishlist, ${wishCount} items`}>♥ <b>{wishCount}</b></Link>
+          <Link className="cart-link" to="/checkout" aria-label={`Cart, ${cartCount} items`}>🛒 <b>{cartCount}</b></Link>
           <a className="pill navcta" href={s.headerCtaHref}>{s.headerCtaLabel}</a>
           <button className="menu" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((o) => !o)}>Menu ☰</button>
         </nav>

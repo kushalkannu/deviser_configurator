@@ -4,6 +4,9 @@ import { Header, Footer, useReveal } from "./Layout.jsx";
 import { Watch, ProductDrawing, ProductImage } from "./Visuals.jsx";
 import { useContent, submitEnquiry } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
+import { useCart } from "./cart.jsx";
+import { useWishlist } from "./wishlist.jsx";
+import { unitPrice, describeSel } from "./pricing.js";
 
 const MAX_IMAGE_MB = 15;
 
@@ -44,6 +47,9 @@ function Configurator({ slug, cfg, product, products }) {
   const fromLink = search.has("view");
 
   const [step, setStep] = useState(1);
+  const cart = useCart();
+  const wish = useWishlist();
+  const [added, setAdded] = useState(false);
   const [view, setView] = useState(() => (fromLink ? search.get("view") : cfg.views[0].toLowerCase()));
   const [sel, setSel] = useState(() => {
     const init = {};
@@ -97,7 +103,7 @@ function Configurator({ slug, cfg, product, products }) {
 
   const requiredMissing = () => {
     const err = {};
-    cfg.groups.forEach((g) => { if (g.required && sel[g.key] === null) err[g.key] = `Please choose ${g.label.toLowerCase()}`; });
+    cfg.groups.forEach((g) => { if (g.required && (sel[g.key] === null || sel[g.key] === undefined)) err[g.key] = `Please choose ${g.label.toLowerCase()}`; });
     setErrors(err);
     return Object.keys(err).length > 0;
   };
@@ -326,6 +332,32 @@ function Configurator({ slug, cfg, product, products }) {
               {image && <p className="hint">Uploaded: {image.name} · <button className="linkbtn" onClick={() => setImage(null)}>Remove</button></p>}
 
               <div className="stepnav">
+                {product.shop?.enabled && (() => {
+                  const out = product.shop.stock !== null && product.shop.stock !== undefined && product.shop.stock <= 0;
+                  const selection = {
+                    groups: Object.fromEntries(cfg.groups.map((g) => [g.key, sel[g.key] ?? null])),
+                    extras: extras,
+                    text: text,
+                    length: length,
+                  };
+                  return (
+                    <>
+                      <button className="btn" disabled={out} style={{ border: 0, cursor: out ? "default" : "pointer", fontFamily: "inherit", opacity: out ? 0.5 : 1 }}
+                        onClick={() => {
+                          // Options are checked here, on the product page, before anything reaches the cart
+                          if (requiredMissing()) { flash("Choose the required options (*) before adding to cart"); return; }
+                          cart.add({
+                            key: slug + JSON.stringify(selection),
+                            slug, name: product.name, img: product.img, qty,
+                            sel: selection, unitPrice: unitPrice(cfg, selection), summary: describeSel(cfg, selection),
+                          });
+                          setAdded(true);
+                        }}>{out ? "Out of stock" : "Add to cart"}</button>
+                      {added && <p className="added-note">Added to cart · <a href="/checkout">Go to checkout</a></p>}
+                    </>
+                  );
+                })()}
+                <button className="btn o" onClick={() => wish.toggle(slug)} aria-pressed={wish.has(slug)}>{wish.has(slug) ? "♥ Saved to wishlist" : "♡ Save to wishlist"}</button>
                 <button className="btn" onClick={goSummary}>Continue to summary →</button>
               </div>
             </div>
@@ -410,9 +442,15 @@ function Configurator({ slug, cfg, product, products }) {
         )}
 
         <div className="lab" style={{ marginTop: 40 }}>Other demos</div>
-        <div className="chips">
+        <div className="rel-grid">
           {others.map((o) => (
-            <Link key={o.slug} to={`/demo/${o.slug}`} className="chip-link">{o.name}</Link>
+            <Link key={o.slug} to={`/demo/${o.slug}`} className="rel-card">
+              <div className="rel-img"><img src={o.img} alt={o.name} /></div>
+              <div className="rel-body">
+                <strong>{o.name}</strong>
+                <span>From ₹{Math.round(unitPrice(o.config || {}, {})).toLocaleString("en-IN")}</span>
+              </div>
+            </Link>
           ))}
         </div>
       </main>
