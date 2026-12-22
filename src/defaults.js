@@ -101,6 +101,10 @@ export const SETTINGS = {
   discourageSearch: false,
   homePageId: "design-home",
   currency: "₹",
+  currencyCode: "INR",
+  currencyPosition: "before",
+  currencyDecimals: 0,
+  currencyLocale: "en-IN",
   shippingFee: 99,
   freeShippingAbove: 1999,
   taxRate: 0,
@@ -878,7 +882,7 @@ export const HEADER_MENU = [
   { label: "About us", href: "/about" },
   { label: "Contact us", href: "/contact" },
   { label: "Documentation", href: "https://technodeviser.com/documentation", external: true },
-  { label: "My Account", href: "https://technodeviser.com/my-account", external: true },
+  { label: "My Account", href: "/account" },
 ];
 export const FOOTER_MENU = [
   { label: "Home", href: "/" },
@@ -1088,6 +1092,7 @@ export function defaultContent() {
     pages: PAGES,
     posts: POSTS,
     orders: [],
+    customers: [],
     trash: [],
     store: STORE,
     enquiries: [],

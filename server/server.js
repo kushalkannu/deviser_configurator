@@ -8,7 +8,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { defaultContent } from "../src/defaults.js";
-import { unitPrice, describeSel } from "../src/pricing.js";
+import { unitPrice, describeSel, formatMoney } from "../src/pricing.js";
 import { smtpSend } from "./mail.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,15 +29,17 @@ const MAX_IMPORT = 20 * 1024 * 1024;
 const MAX_UPLOAD = 10 * 1024 * 1024;
 const EMAIL = /^\S+@\S+\.\S+$/;
 const USERNAME = /^[a-z0-9_.-]{3,32}$/;
-const ROLES = ["administrator", "editor", "author"];
+const ROLES = ["administrator", "editor", "author", "customer"];
 const IMAGE_TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".txt": "text/plain", ".ico": "image/x-icon", ".woff2": "font/woff2", ...IMAGE_TYPES };
 
 // What each role may do
 const CAN = {
-  administrator: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "settings", "users", "tools", "profile"],
-  editor: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "profile"],
+  administrator: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "orders-view", "customers", "settings", "users", "tools", "profile"],
+  editor: ["content", "posts", "media-upload", "media-delete", "enquiries", "shop", "orders-view", "customers", "profile"],
   author: ["posts", "media-upload", "profile"],
+  // Customer: looks after customers and orders; cannot change products, pages, settings or users
+  customer: ["customers", "orders-view", "enquiries", "profile"],
 };
 const allowed = (role, perm) => (CAN[role] || []).includes(perm);
 
@@ -50,7 +52,7 @@ function saveContent() {
   fs.writeFileSync(tmp, JSON.stringify(content, null, 2));
   fs.renameSync(tmp, CONTENT_FILE);
 }
-const EDITABLE = Object.keys(defaultContent()).filter((k) => k !== "enquiries" && k !== "orders" && k !== "store" && k !== "trash");
+const EDITABLE = Object.keys(defaultContent()).filter((k) => !["enquiries", "orders", "store", "trash", "customers"].includes(k));
 
 // Brings older content files up to date. Each one-time step is recorded in content.migrations.
 function migrate() {
@@ -136,12 +138,31 @@ function migrate() {
     content.store = st;
     content.migrations = { ...(content.migrations || {}), storeV2: true };
   }
+  // My Account opens the website's own account page (once)
+  if (!content.migrations?.accountPage) {
+    const acc = (list) => (list || []).map((n) => (String(n.href).includes("my-account") ? { label: n.label, href: "/account" } : n));
+    content.headerMenu = acc(content.headerMenu);
+    content.footerMenu = acc(content.footerMenu);
+    content.migrations = { ...(content.migrations || {}), accountPage: true };
+  }
   // Page addresses: /page/about becomes /about in the saved menus (once)
   if (!content.migrations?.pageUrls) {
     const fix = (list) => (list || []).map((n) => ({ ...n, href: String(n.href).startsWith("/page/") ? String(n.href).replace(/^\/page\//, "/") : n.href }));
     content.headerMenu = fix(content.headerMenu);
     content.footerMenu = fix(content.footerMenu);
     content.migrations = { ...(content.migrations || {}), pageUrls: true };
+  }
+  // Customers created before usernames existed get one from their email (once)
+  // Checks every account on start-up (safe to repeat)
+  if ((content.customers || []).some((c) => !c.username)) {
+    content.customers = (content.customers || []).map((c) => {
+      if (c.username) return c;
+      const others = content.customers.filter((x) => x.username && x.id !== c.id).map((x) => x.username);
+      const base = String(c.email || "customer").split("@")[0].toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 28) || "customer";
+      let name = base.length >= 3 ? base : base + "user", n = 1;
+      while (others.includes(name)) name = base.slice(0, 26) + (++n);
+      return { ...c, username: name };
+    });
   }
   // Posts saved before authors existed belong to the administrator
   content.posts = (content.posts || []).map((p) => (p.author ? p : { ...p, author: "admin" }));
@@ -375,6 +396,49 @@ function siteHealth() {
   };
 }
 
+// ---------- Customer accounts (My Account on the website) ----------
+// A customer account for an admin team member, created the first time they sign in on the website
+function customerForTeamUser(u) {
+  const email = (u.email || `${u.username}@team.local`).toLowerCase();
+  const existing = (content.customers || []).find((c) => c.username === u.username || c.email === email);
+  if (existing) return existing;
+  // No password is copied: team members always sign in with the password set in the admin
+  const c = { id: crypto.randomUUID(), username: uniqueUsername(u.username), name: u.name || u.username, email, phone: "", address: {}, created: new Date().toISOString(), teamUser: u.username };
+  content.customers = [...(content.customers || []), c];
+  saveContent();
+  return c;
+}
+function uniqueUsername(base) {
+  const clean = String(base || "customer").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 28) || "customer";
+  let name = clean.length >= 3 ? clean : clean + "user";
+  let n = 1;
+  while ((content.customers || []).some((c) => c.username === name)) name = clean.slice(0, 26) + (++n);
+  return name;
+}
+const customerSessions = new Map();
+function custSession(req) {
+  const token = bearer(req);
+  const s = customerSessions.get(token);
+  if (!s) return null;
+  if (s.expires < Date.now()) { customerSessions.delete(token); return null; }
+  const c = (content.customers || []).find((x) => x.id === s.id);
+  return c ? { token, ...c } : null;
+}
+const publicCustomer = (c) => ({ id: c.id, username: c.username || "", name: c.name, email: c.email, phone: c.phone || "", address: c.address || {}, created: c.created });
+function startCustomerSession(id) {
+  const token = crypto.randomBytes(32).toString("hex");
+  customerSessions.set(token, { id, expires: Date.now() + 30 * 24 * 3600e3 });
+  return token;
+}
+function needCustomer(req, res) {
+  const c = custSession(req);
+  if (!c) { sendJson(res, 401, { error: "Please sign in to see your account." }); return null; }
+  return c;
+}
+function orderSummary(o) {
+  return { id: o.id, number: o.number, date: o.date, status: o.status, total: o.total, currency: o.currency, items: o.items.map((i) => ({ name: i.name, qty: i.qty, lineTotal: i.lineTotal, summary: i.summary })) };
+}
+
 // Things that go to the Trash when they are deleted, and the field that identifies each one
 const TRASHABLE = { pages: "id", posts: "id", services: "id", products: "slug" };
 const trashAllowed = (role, type) => (type === "posts" ? allowed(role, "posts") : allowed(role, "content"));
@@ -496,8 +560,7 @@ function computeQuote({ items, address, shippingId, couponCode }) {
 // ---------- Email ----------
 const fillTemplate = (text, vars) => String(text || "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 function orderVars(order) {
-  const cur = content.settings.currency || "₹";
-  const money = (n) => `${cur}${Math.round(n).toLocaleString("en-IN")}`;
+  const money = (n) => formatMoney(n, content.settings);
   const a = order.address || {};
   const pay = (storeData().payments || []).find((p) => p.id === order.payment);
   return {
@@ -553,7 +616,7 @@ async function api(req, res, url) {
 
   // Public
   if (p === "/api/content" && m === "GET") {
-    const { enquiries, orders, store, trash, ...pub } = content;
+    const { enquiries, orders, store, trash, customers, ...pub } = content;
     return sendJson(res, 200, pub);
   }
   if (p === "/api/enquiries" && m === "POST") {
@@ -571,6 +634,110 @@ async function api(req, res, url) {
     content.enquiries = [entry, ...(content.enquiries || [])].slice(0, 1000);
     saveContent();
     return sendJson(res, 201, { ok: true });
+  }
+
+  // Customer accounts
+  if (p === "/api/account/register" && m === "POST") {
+    const body = await readJson(req);
+    const name = String(body.name || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!name) return sendJson(res, 400, { error: "Please enter your name." });
+    if (!EMAIL.test(email)) return sendJson(res, 400, { error: "Please enter a valid email." });
+    if (!body.password || String(body.password).length < 8) return sendJson(res, 400, { error: "Password must be at least 8 characters." });
+    if ((content.customers || []).some((c) => c.email === email)) return sendJson(res, 409, { error: "An account with this email already exists. Sign in instead." });
+    let username = String(body.username || "").trim().toLowerCase();
+    if (username && !USERNAME.test(username)) return sendJson(res, 400, { error: "Username: 3–32 letters, numbers, dots, dashes or underscores." });
+    if (!username) username = uniqueUsername(email.split("@")[0]);
+    if ((content.customers || []).some((c) => c.username === username)) return sendJson(res, 409, { error: "That username is already taken. Please choose another." });
+    const customer = { id: crypto.randomUUID(), username, name: name.slice(0, 120), email, phone: String(body.phone || "").slice(0, 40), address: {}, created: new Date().toISOString(), ...hashPassword(body.password) };
+    content.customers = [...(content.customers || []), customer];
+    // Earlier orders placed with the same email now show in the new account
+    for (const o of content.orders || []) if (!o.customerId && String(o.customer?.email || "").toLowerCase() === email) o.customerId = customer.id;
+    saveContent();
+    return sendJson(res, 201, { token: startCustomerSession(customer.id), customer: publicCustomer(customer) });
+  }
+  if (p === "/api/account/login" && m === "POST") {
+    const body = await readJson(req);
+    const login = String(body.login || body.email || body.username || "").trim().toLowerCase();
+    const c = (content.customers || []).find((x) => x.email === login || x.username === login);
+    // Admin team accounts can also sign in here, with the same username or email and password
+    const team = users.find((u) => u.username === login || (u.email && u.email.toLowerCase() === login));
+    if (c && !c.teamUser && checkPassword(body.password, c)) return sendJson(res, 200, { token: startCustomerSession(c.id), customer: publicCustomer(c) });
+    if (team && checkPassword(body.password, team)) {
+      const linked = customerForTeamUser(team);
+      return sendJson(res, 200, { token: startCustomerSession(linked.id), customer: publicCustomer(linked) });
+    }
+    if (!c && !team) return sendJson(res, 401, { error: "No account found for that email or username." });
+    return sendJson(res, 401, { error: "Wrong password. Check it and try again, or use Forgot your password." });
+  }
+  if (p === "/api/account/logout" && m === "POST") {
+    customerSessions.delete(bearer(req));
+    return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/account/me" && m === "GET") {
+    const c = needCustomer(req, res); if (!c) return;
+    return sendJson(res, 200, publicCustomer(c));
+  }
+  if (p === "/api/account/me" && m === "PUT") {
+    const c = needCustomer(req, res); if (!c) return;
+    const body = await readJson(req);
+    const target = content.customers.find((x) => x.id === c.id);
+    if (body.name !== undefined) target.name = String(body.name).trim().slice(0, 120) || target.name;
+    if (body.phone !== undefined) target.phone = String(body.phone).slice(0, 40);
+    if (body.address !== undefined) {
+      const a = body.address || {};
+      target.address = { line: String(a.line || "").slice(0, 200), city: String(a.city || "").slice(0, 100), state: String(a.state || "").slice(0, 100), pincode: String(a.pincode || "").slice(0, 10), country: String(a.country || "IN").slice(0, 2).toUpperCase() };
+    }
+    saveContent();
+    return sendJson(res, 200, publicCustomer(target));
+  }
+  if (p === "/api/account/password" && m === "POST") {
+    const c = needCustomer(req, res); if (!c) return;
+    const body = await readJson(req);
+    const target = content.customers.find((x) => x.id === c.id);
+    if (target.teamUser) return sendJson(res, 400, { error: "Admin team accounts change their password in the admin panel." });
+    if (!checkPassword(body.current, target)) return sendJson(res, 401, { error: "Your current password is wrong." });
+    if (!body.next || String(body.next).length < 8) return sendJson(res, 400, { error: "New password must be at least 8 characters." });
+    Object.assign(target, hashPassword(body.next));
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/account/orders" && m === "GET") {
+    const c = needCustomer(req, res); if (!c) return;
+    return sendJson(res, 200, (content.orders || []).filter((o) => o.customerId === c.id).map(orderSummary));
+  }
+  let am = p.match(/^\/api\/account\/orders\/([\w-]+)$/);
+  if (am && m === "GET") {
+    const c = needCustomer(req, res); if (!c) return;
+    const o = (content.orders || []).find((x) => x.id === am[1] && x.customerId === c.id);
+    if (!o) return sendJson(res, 404, { error: "Order not found." });
+    return sendJson(res, 200, { ...orderSummary(o), subtotal: o.subtotal, discount: o.discount || 0, couponCode: o.couponCode || "", shipping: o.shipping, shippingLabel: o.shippingLabel || "", tax: o.tax, address: o.address, payment: o.paymentTitle || o.payment, notes: o.notes || "", items: o.items });
+  }
+
+  // Forgotten password: email a reset link (always answers the same way, so it cannot show who has an account)
+  if (p === "/api/account/forgot" && m === "POST") {
+    const body = await readJson(req);
+    const email = String(body.email || "").trim().toLowerCase();
+    const c = (content.customers || []).find((x) => x.email === email && !x.teamUser);
+    if (c) {
+      const token = crypto.randomBytes(24).toString("hex");
+      c.reset = { token, expires: Date.now() + 60 * 60e3 };
+      saveContent();
+      const base = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`;
+      deliver(c.email, "Reset your password",
+        `Hi ${c.name},\n\nTo choose a new password, open this link within one hour:\n${base}/account/reset/${token}\n\nIf you did not ask for this, you can ignore this email.\n\n${content.settings.brandName}`);
+    }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/account/reset" && m === "POST") {
+    const body = await readJson(req);
+    const c = (content.customers || []).find((x) => !x.teamUser && x.reset && x.reset.token === String(body.token || "") && x.reset.expires > Date.now());
+    if (!c) return sendJson(res, 400, { error: "This reset link has expired or is not valid. Please request a new one." });
+    if (!body.password || String(body.password).length < 8) return sendJson(res, 400, { error: "Password must be at least 8 characters." });
+    Object.assign(c, hashPassword(body.password));
+    delete c.reset;
+    saveContent();
+    return sendJson(res, 200, { token: startCustomerSession(c.id), customer: publicCustomer(c) });
   }
 
   if (p === "/api/payment-methods" && m === "GET") {
@@ -616,6 +783,7 @@ async function api(req, res, url) {
     const number = "TD-" + (1000 + (content.orders || []).length + 1);
     const order = {
       id: crypto.randomUUID(), number, date: new Date().toISOString(), status: "pending",
+      customerId: custSession(req)?.id || null,
       customer: { name: String(cust.name).trim().slice(0, 120), email: String(cust.email).trim().slice(0, 200), phone: String(cust.phone || "").slice(0, 40) },
       address: { line: String(addr.line).slice(0, 200), city: String(addr.city).slice(0, 100), state: String(addr.state || "").slice(0, 100), pincode: String(addr.pincode).trim(), country: String(addr.country || "IN").slice(0, 100) },
       payment: pay.id, paymentTitle: pay.title, paymentInstructions: pay.instructions || "",
@@ -667,9 +835,10 @@ async function api(req, res, url) {
   if (p === "/api/admin/content" && m === "GET") {
     const body = { ...content };
     if (!allowed(me.role, "enquiries")) delete body.enquiries;
-    if (!allowed(me.role, "shop")) delete body.orders;
+    if (!allowed(me.role, "shop") && !allowed(me.role, "orders-view")) delete body.orders;
     delete body.store;
     delete body.trash;
+    delete body.customers;
     return sendJson(res, 200, body);
   }
 
@@ -696,7 +865,15 @@ async function api(req, res, url) {
       }
     } else {
       if (key === "pages") {
-        try { validatePageSlugs(body.value); } catch (err) { return sendJson(res, err.status || 400, { error: err.message }); }
+        try {
+          validatePageSlugs(body.value);
+          for (const pg of body.value) {
+            const embed = pg.contact?.mapEmbed || "";
+            if (embed && !/^https:\/\/(www\.google\.com\/maps|maps\.google\.com)\//.test(embed)) {
+              throw httpError(400, `The map link for "${pg.title}" must be a Google Maps link (it starts with https://www.google.com/maps).`);
+            }
+          }
+        } catch (err) { return sendJson(res, err.status || 400, { error: err.message }); }
       }
       content[key] = body.value;
     }
@@ -731,6 +908,27 @@ async function api(req, res, url) {
       order.adminNotes = [{ date: new Date().toISOString(), text: String(body.adminNote).trim().slice(0, 1000) }, ...(order.adminNotes || [])];
     }
     if (body.resend) sendTemplate(order.status === "pending" ? "received" : order.status, order, order.customer.email);
+    saveContent();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Customers (admin)
+  if (p === "/api/admin/customers" && m === "GET") {
+    if (!need(req, res, "customers")) return;
+    const orders = content.orders || [];
+    return sendJson(res, 200, (content.customers || []).map((c) => {
+      const mine = orders.filter((o) => o.customerId === c.id);
+      const spent = mine.filter((o) => o.status !== "cancelled" && o.status !== "refunded").reduce((s, o) => s + o.total, 0);
+      return { id: c.id, username: c.username || "", name: c.name, email: c.email, phone: c.phone || "", created: c.created, orders: mine.length, spent };
+    }));
+  }
+  let cm = p.match(/^\/api\/admin\/customers\/([\w-]+)$/);
+  if (cm && m === "DELETE") {
+    if (!need(req, res, "shop")) return;
+    if (!(content.customers || []).some((c) => c.id === cm[1])) return sendJson(res, 404, { error: "Customer not found." });
+    content.customers = content.customers.filter((c) => c.id !== cm[1]);
+    // Their orders stay for the records, but are no longer linked to an account
+    for (const o of content.orders || []) if (o.customerId === cm[1]) o.customerId = null;
     saveContent();
     return sendJson(res, 200, { ok: true });
   }
@@ -779,11 +977,21 @@ async function api(req, res, url) {
   if (p === "/api/admin/store" && m === "GET") {
     if (!need(req, res, "shop")) return;
     const smtp = storeData().smtp || {};
-    return sendJson(res, 200, { ...storeData(), smtp: { ...smtp, pass: smtp.pass ? "••••••" : "" } });
+    const cs = content.settings;
+    const currency = { currency: cs.currency, currencyCode: cs.currencyCode, currencyPosition: cs.currencyPosition, currencyDecimals: cs.currencyDecimals, currencyLocale: cs.currencyLocale };
+    return sendJson(res, 200, { ...storeData(), smtp: { ...smtp, pass: smtp.pass ? "••••••" : "" }, currency });
   }
   if (p === "/api/admin/store" && m === "PUT") {
     if (!need(req, res, "settings")) return;
     const body = await readJson(req, MAX_IMPORT);
+    if (body.currency) {
+      const c = body.currency;
+      const symbol = String(c.currency ?? "").slice(0, 8);
+      const position = c.currencyPosition === "after" ? "after" : "before";
+      const decimals = c.currencyDecimals === 2 ? 2 : 0;
+      const locale = String(c.currencyLocale || "en-IN").slice(0, 20);
+      content.settings = { ...content.settings, currency: symbol, currencyCode: String(c.currencyCode || "INR").slice(0, 6), currencyPosition: position, currencyDecimals: decimals, currencyLocale: locale };
+    }
     const keys = ["shippingZones", "taxRules", "payments", "coupons", "emails", "smtp"];
     for (const k of keys) {
       if (body[k] === undefined) continue;

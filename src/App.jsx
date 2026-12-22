@@ -7,6 +7,7 @@ import { PageView, BlogList, PostView } from "./Pages.jsx";
 import { ServicesList, ServiceDetail } from "./Services.jsx";
 import { HomeDesign } from "./HomeDesign.jsx";
 import { NotFound } from "./NotFound.jsx";
+import { AccountPage } from "./Account.jsx";
 
 // Pages live at /slug (for example /about)
 function SlugPage() {
@@ -40,6 +41,9 @@ export default function App() {
       <Route path="/shop" element={<ShopList />} />
       <Route path="/cart" element={<CartRedirect />} />
       <Route path="/wishlist" element={<WishlistPage />} />
+      <Route path="/account" element={<AccountPage />} />
+      <Route path="/account/orders/:orderId" element={<AccountPage />} />
+      <Route path="/account/reset/:resetToken" element={<AccountPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route path="/order/:id" element={<OrderPage />} />
       <Route path="/services" element={<ServicesList />} />

@@ -4,10 +4,10 @@ import { Header, Footer, useReveal } from "./Layout.jsx";
 import { useContent } from "./content.jsx";
 import { useCart } from "./cart.jsx";
 import { usePageSeo } from "./seo.js";
-import { unitPrice, describeSel } from "./pricing.js";
+import { unitPrice, describeSel, formatMoney } from "./pricing.js";
 import { useWishlist } from "./wishlist.jsx";
 
-const money = (n, cur) => `${cur}${Math.round(n).toLocaleString("en-IN")}`;
+const money = (n, s) => formatMoney(n, s);
 
 // Shipping and tax, using the store settings (the server works these out again when the order is placed)
 export function orderTotals(subtotal, settings) {
@@ -87,7 +87,7 @@ export function ShopList() {
                     <span className="shop-cat">{p.shop.category}</span>
                     <h3><Link to={`/demo/${p.slug}`}>{p.name}</Link></h3>
                     <p>{p.desc}</p>
-                    <div className="shop-price">{money(unitPrice(p.config, {}), settings.currency)}{!simple && <small> and up</small>}</div>
+                    <div className="shop-price">{money(unitPrice(p.config, {}), settings)}{!simple && <small> and up</small>}</div>
                     <div className="shop-stock">
                       {out ? <span className="bad">Out of stock</span> : low ? <span className="warn">Only {p.shop.stock} left</span> : <span className="good">In stock</span>}
                     </div>
@@ -126,12 +126,23 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState("");
-  const cur = settings.currency;
+  const cur = settings;
 
   useEffect(() => {
     fetch("/api/payment-methods").then((r) => r.json()).then((list) => {
       setPayments(list);
       setPayment((p) => p || (list[0]?.id || ""));
+    });
+  }, []);
+
+  // Signed-in customers: fill in their details once
+  useEffect(() => {
+    const token = localStorage.getItem("deviser-account");
+    if (!token) return;
+    fetch("/api/account/me", { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).then((me) => {
+      if (!me) return;
+      setC((x) => ({ name: x.name || me.name, email: x.email || me.email, phone: x.phone || me.phone || "" }));
+      setA((x) => ({ ...x, line: x.line || me.address?.line || "", city: x.city || me.address?.city || "", state: x.state || me.address?.state || "", pincode: x.pincode || me.address?.pincode || "", country: x.country || me.address?.country || "IN" }));
     });
   }, []);
 
@@ -170,9 +181,10 @@ export function CheckoutPage() {
     setBusy(true);
     setServerError("");
     try {
+      const token = localStorage.getItem("deviser-account");
       const r = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
         body: JSON.stringify({
           customer: c, address: a, payment, shippingId, coupon, notes,
           items: cart.items.map((i) => ({ slug: i.slug, qty: i.qty, sel: i.sel })),
@@ -311,7 +323,7 @@ export function OrderPage() {
       .then(setOrder)
       .catch(() => setMissing(true));
   }, [id]);
-  const cur = settings.currency;
+  const cur = settings;
   return (
     <Shell>
       <section className="shop-band shop-hero"><div className="shop-inner"><span className="shop-kicker">Order</span><h1>{order ? "Thank you for your order" : "Order"}</h1></div></section>
@@ -354,7 +366,7 @@ export function WishlistPage() {
   const cart = useCart();
   usePageSeo({ index: false }, { title: "Your wishlist" }, settings);
   const items = wish.slugs.map((s) => products.find((p) => p.slug === s)).filter(Boolean);
-  const cur = settings.currency;
+  const cur = settings;
   return (
     <Shell>
       <section className="shop-band shop-hero"><div className="shop-inner"><span className="shop-kicker">Wishlist</span><h1>Saved products</h1><p>Products you saved while browsing. Your wishlist is kept on this device.</p></div></section>

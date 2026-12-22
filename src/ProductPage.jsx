@@ -6,11 +6,11 @@ import { useContent, submitEnquiry } from "./content.jsx";
 import { usePageSeo } from "./seo.js";
 import { useCart } from "./cart.jsx";
 import { useWishlist } from "./wishlist.jsx";
-import { unitPrice, describeSel } from "./pricing.js";
+import { unitPrice, describeSel, formatMoney } from "./pricing.js";
 
 const MAX_IMAGE_MB = 15;
 
-const money = (n) => `₹${n.toFixed(2)}`;
+const money = (n) => formatMoney(n, {});
 const tip = (name, price) => `${name} ${price ? "+" + money(price) : "(included)"}`;
 
 async function copyText(text) {
@@ -43,6 +43,7 @@ function Configurator({ slug, cfg, product, products }) {
   useReveal();
   const { settings } = useContent();
   usePageSeo(product.seo, { title: product.name + " demo", description: product.desc }, settings);
+  const money = (n) => formatMoney(n, settings);
   const [search] = useSearchParams();
   const fromLink = search.has("view");
 
@@ -448,7 +449,7 @@ function Configurator({ slug, cfg, product, products }) {
               <div className="rel-img"><img src={o.img} alt={o.name} /></div>
               <div className="rel-body">
                 <strong>{o.name}</strong>
-                <span>From ₹{Math.round(unitPrice(o.config || {}, {})).toLocaleString("en-IN")}</span>
+                <span>From {money(unitPrice(o.config || {}, {}))}</span>
               </div>
             </Link>
           ))}

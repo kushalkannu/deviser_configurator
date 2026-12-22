@@ -25,3 +25,11 @@ export function describeSel(cfg = {}, sel = {}) {
   if (cfg.length) lines.push(`Length: ${sel.length ?? cfg.length.default} cm`);
   return lines;
 }
+
+// Formats an amount with the store's currency settings (symbol, position, decimals, number style)
+export function formatMoney(n, s = {}) {
+  const dec = Number.isInteger(s.currencyDecimals) ? s.currencyDecimals : 0;
+  const num = Number(n || 0).toLocaleString(s.currencyLocale || "en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const sym = s.currency ?? "₹";
+  return s.currencyPosition === "after" ? `${num} ${sym}` : `${sym}${num}`;
+}

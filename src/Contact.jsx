@@ -15,6 +15,14 @@ export function ContactView({ page }) {
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Address and map come from the Contact page settings (edited in the admin)
+  const addr = page?.contact?.address || settings.address || "";
+  const mapHeight = Math.max(200, Math.min(900, Number(page?.contact?.mapHeight) || 360));
+  const embed = page?.contact?.mapEmbed || "";
+  const mapSrc = /^https:\/\/(www\.google\.com\/maps|maps\.google\.com)\//.test(embed)
+    ? embed
+    : `https://www.google.com/maps?q=${encodeURIComponent(page?.contact?.mapQuery || addr || "Ludhiana")}&output=embed`;
+  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(page?.contact?.mapQuery || addr || "")}`;
   const intro = (page?.content || "").split(/\n\s*\n/).filter((x) => x.trim());
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); if (errors[k]) setErrors({ ...errors, [k]: undefined }); };
 
@@ -54,7 +62,7 @@ export function ContactView({ page }) {
             <div className="ct-info">
               <div className="ct-card">
                 <span className="ct-icon">📍</span>
-                <div><h3>Visit us</h3><p style={{ whiteSpace: "pre-line" }}>{settings.address}</p></div>
+                <div><h3>Visit us</h3><p style={{ whiteSpace: "pre-line" }}>{addr}</p></div>
               </div>
               <div className="ct-card">
                 <span className="ct-icon">📞</span>
@@ -104,9 +112,12 @@ export function ContactView({ page }) {
             <div>
               <span className="ct-kicker">Find us</span>
               <h2>Our office</h2>
-              <p style={{ whiteSpace: "pre-line" }}>{settings.address}</p>
+              <p style={{ whiteSpace: "pre-line" }}>{addr}</p>
+              <p style={{ marginTop: 16 }}><a className="ct-directions" href={directions} target="_blank" rel="noopener">Get directions ↗</a></p>
             </div>
-            <div className="ct-map-box">Map placeholder</div>
+            <div className="ct-map-frame" style={{ height: mapHeight }}>
+              <iframe title="Map showing our office" src={mapSrc} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen></iframe>
+            </div>
           </div>
         </section>
       </main>

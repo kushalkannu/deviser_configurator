@@ -377,14 +377,15 @@ const MENU = [
   { id: "media", label: "Media", hash: "media", perm: "media-upload" },
   { id: "library", label: "Option Library", hash: "library", perm: "content", children: [["All option sets", "library"], ["Add New", "library/new"]] },
   { id: "menu", label: "Header & Footer", hash: "menu", perm: "content" },
-  { id: "orders", label: "Orders", hash: "orders", perm: "shop" },
+  { id: "orders", label: "Orders", hash: "orders", perm: "orders-view" },
   { id: "store", label: "Store", hash: "store", perm: "shop" },
+  { id: "customers", label: "Customers", hash: "customers", perm: "customers" },
   { id: "enquiries", label: "Enquiries", hash: "enquiries", perm: "enquiries", badge: true },
   { id: "users", label: "Users", hash: "users", perm: "users", children: [["All Users", "users"], ["Add New", "users/new"]] },
   { id: "tools", label: "Tools", hash: "tools", perm: "tools" },
   { id: "settings", label: "Settings", hash: "settings", perm: "settings" },
 ];
-const ROUTE_PERM = { store: "shop", orders: "shop", services: "content", products: "content", pages: "content", posts: "posts", media: "media-upload", library: "content", menu: "content", enquiries: "enquiries", users: "users", tools: "tools", settings: "settings", plans: "content", compare: "content", features: "content", faqs: "content", text: "content" };
+const ROUTE_PERM = { customers: "customers", store: "shop", orders: "orders-view", services: "content", products: "content", pages: "content", posts: "posts", media: "media-upload", library: "content", menu: "content", enquiries: "enquiries", users: "users", tools: "tools", settings: "settings", plans: "content", compare: "content", features: "content", faqs: "content", text: "content" };
 let me = null;
 const can = (perm) => !perm || !!(me && me.permissions.includes(perm));
 function routeParts() {
@@ -397,6 +398,7 @@ const SIDEBAR_ICONS = {
   products: svgIcon('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
   pages: svgIcon('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),
   posts: svgIcon('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'),
+  customers: svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
   store: svgIcon('<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>'),
   orders: svgIcon('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   services: svgIcon('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'),
@@ -444,6 +446,7 @@ function render() {
   else if (a === "pages" || a === "posts") content = b === "new" ? contentNew(a) : b ? contentEdit(a, b) : contentTable(a);
   else if (a === "orders") content = b ? orderDetail(b) : ordersList();
   else if (a === "trash") content = trashPage(b);
+  else if (a === "customers") content = customersPage();
   else if (a === "store") content = storePage(b);
   else if (a === "services") content = b === "new" ? serviceNew() : b ? serviceEdit(b) : servicesList();
   else if (a === "media") content = mediaPage();
@@ -979,6 +982,7 @@ function contentEdit(type, id) {
       areaIn(item.content, (v) => { item.content = v; touch(type); }, { rows: 16, class: "wide" })),
     type === "pages" && item.template === "landing" ? landingSections() : null,
     type === "pages" && item.template === "about" ? aboutEditor(item) : null,
+    type === "pages" && item.template === "contact" ? contactEditor(item) : null,
     type === "pages" && item.template === "design" ? designEditor() : null,
     seoBox(item, type),
     type === "posts" ? postbox("Summary and tags",
@@ -1422,7 +1426,7 @@ function productsTable() {
 }
 
 // ---------------- Users and roles ----------------
-const ROLE_LABEL = { administrator: "Administrator", editor: "Editor", author: "Author" };
+const ROLE_LABEL = { administrator: "Administrator", editor: "Editor", author: "Author", customer: "Customer" };
 let usersCache = null;
 let userRoleFilter = "all";
 async function loadUsersCache() { usersCache = (await api("/api/admin/users")).users; render(); }
@@ -1437,7 +1441,7 @@ function usersList() {
   const count = (r) => (r === "all" ? list.length : list.filter((u) => u.role === r).length);
   const shown = list.filter((u) => userRoleFilter === "all" || u.role === userRoleFilter);
   const roleLinks = el("ul", { style: "list-style:none;display:flex;gap:6px;margin:8px 0;padding:0;font-size:13px" },
-    [["all", "All"], ["administrator", "Administrator"], ["editor", "Editor"], ["author", "Author"]].map(([k, l], n) => el("li", {},
+    [["all", "All"], ["administrator", "Administrator"], ["editor", "Editor"], ["author", "Author"], ["customer", "Customer"]].map(([k, l], n) => el("li", {},
       n ? el("span", { class: "muted" }, " | ") : null,
       el("button", { class: "link-delete", style: "color:" + (userRoleFilter === k ? "#1d2327;font-weight:600" : "#2271b1"), onclick: () => { userRoleFilter = k; render(); } }, l + " (" + count(k) + ")"))));
   return el("div", {},
@@ -1456,7 +1460,7 @@ function usersList() {
         el("td", {}, u.name || "—"), el("td", {}, u.email),
         el("td", {}, ROLE_LABEL[u.role] || u.role),
         el("td", { class: "nowrap description" }, new Date(u.created).toLocaleDateString("en-GB")))))),
-    el("p", { class: "description", style: "margin-top:12px" }, "Administrators manage everything. Editors manage content, media and enquiries. Authors write their own posts and upload images."));
+    el("p", { class: "description", style: "margin-top:12px" }, "Administrators manage everything. Editors manage content, media and enquiries. Authors write their own posts and upload images. Customers look after customers, orders and enquiries, and cannot change products, pages or settings."));
 }
 function userForm(u) {
   const d = u || { username: "", name: "", email: "", role: "author" };
@@ -1482,8 +1486,8 @@ function userForm(u) {
         ["Username", u ? el("strong", {}, u.username) : textIn(f.username, (v) => { f.username = v.toLowerCase(); }, { class: "narrow", style: "max-width:260px" }), "Letters, numbers, dots, dashes and underscores. Cannot be changed later."],
         ["Name", textIn(f.name, (v) => { f.name = v; }, { style: "max-width:360px" })],
         ["Email", textIn(f.email, (v) => { f.email = v; }, { type: "email", style: "max-width:360px" })],
-        ["Role", selectIn(f.role, [["administrator", "Administrator"], ["editor", "Editor"], ["author", "Author"]], (v) => { f.role = v; }),
-          "Administrator: everything. Editor: content, media and enquiries. Author: own posts and media uploads."],
+        ["Role", selectIn(f.role, [["administrator", "Administrator"], ["editor", "Editor"], ["author", "Author"], ["customer", "Customer"]], (v) => { f.role = v; }),
+          "Administrator: everything. Editor: content, media and enquiries. Author: own posts and media uploads. Customer: customers, orders (read-only) and enquiries."],
         ["Password", pw, u ? "Leave empty to keep the current password. At least 8 characters." : "At least 8 characters."])),
     el("p", {}, el("button", { class: "button button-primary", onclick: save }, u ? "Update User" : "Add New User"), " ",
       el("button", { class: "button", onclick: () => navigate("users") }, "Cancel")));
@@ -1757,7 +1761,14 @@ function designEditor() {
 }
 
 // ---------------- Orders ----------------
-const orderMoney = (n) => `${draft.settings.currency || "₹"}${Math.round(n).toLocaleString("en-IN")}`;
+// Money in the admin uses the store currency settings (same rules as the website)
+const adminMoney = (n, s = {}) => {
+  const dec = Number.isInteger(s.currencyDecimals) ? s.currencyDecimals : 0;
+  const num = Number(n || 0).toLocaleString(s.currencyLocale || "en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const sym = s.currency ?? "₹";
+  return s.currencyPosition === "after" ? num + " " + sym : sym + num;
+};
+const orderMoney = (n) => adminMoney(n, draft.settings);
 const ORDER_STATUSES = [["pending", "Pending"], ["paid", "Paid"], ["processing", "Processing"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
 let orderFilter = "all";
 function ordersList() {
@@ -1891,14 +1902,43 @@ const ruleFields = (rule, mark) => formTable(
 function storePage(tab) {
   if (!storeCache) { loadStore().catch((e) => notice(e.message, "error")); return emptyBox("Loading store…"); }
   const s = storeCache;
-  const t = tab || "shipping";
+  const t = tab || "currency";
   const mark = () => {};
-  const tabs = [["shipping", "Shipping"], ["tax", "Tax"], ["payments", "Payments"], ["coupons", "Coupons"], ["emails", "Email templates"], ["smtp", "Email server"], ["log", "Email log"]];
+  const tabs = [["currency", "Currency"], ["shipping", "Shipping"], ["tax", "Tax"], ["payments", "Payments"], ["coupons", "Coupons"], ["emails", "Email templates"], ["smtp", "Email server"], ["log", "Email log"]];
   const nav = el("ul", { style: "list-style:none;display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;padding:0;font-size:13px" },
     tabs.map(([k, label], n) => el("li", {},
       n ? el("span", { class: "muted" }, " | ") : null,
       el("button", { class: "link-delete", style: "color:" + (t === k ? "#1d2327;font-weight:600" : "#2271b1"), onclick: () => navigate("store/" + k) }, label))));
   let body;
+
+  if (t === "currency") {
+    const c = s.currency || {};
+    const presets = { INR: ["₹", "en-IN"], USD: ["$", "en-US"], EUR: ["€", "de-DE"], GBP: ["£", "en-GB"], AUD: ["A$", "en-AU"], CAD: ["C$", "en-CA"], AED: ["AED", "en-AE"], SGD: ["S$", "en-SG"], JPY: ["¥", "ja-JP"] };
+    const sample = { currency: c.currency, currencyPosition: c.currencyPosition, currencyDecimals: c.currencyDecimals, currencyLocale: c.currencyLocale };
+    body = el("div", {},
+      postbox("Store currency",
+        el("p", { class: "description", style: "margin-bottom:10px" }, "Used for prices, carts, orders, emails and reports across the website and the admin."),
+        formTable(
+          ["Currency", selectIn(c.currencyCode || "INR", [...Object.keys(presets).map((k) => [k, k]), ["OTHER", "Other (set below)"]], (v) => {
+            c.currencyCode = v;
+            if (presets[v]) { c.currency = presets[v][0]; c.currencyLocale = presets[v][1]; }
+            s.currency = c; render();
+          })],
+          ["Symbol", textIn(c.currency ?? "", (v) => { c.currency = v; s.currency = c; }, { class: "narrow" }), "The sign shown next to amounts, such as ₹ or $."],
+          ["Symbol position", selectIn(c.currencyPosition || "before", [["before", "Before the amount (₹1,234)"], ["after", "After the amount (1,234 ₹)"]], (v) => { c.currencyPosition = v; s.currency = c; })],
+          ["Decimal places", selectIn(String(c.currencyDecimals ?? 0), [["0", "None (1,234)"], ["2", "Two (1,234.50)"]], (v) => { c.currencyDecimals = Number(v); s.currency = c; })],
+          ["Number style (locale)", textIn(c.currencyLocale || "en-IN", (v) => { c.currencyLocale = v.trim() || "en-IN"; s.currency = c; }, { class: "narrow", placeholder: "en-IN, en-US, de-DE…" }), "Controls thousands separators. en-IN gives 1,00,000; en-US gives 100,000."]),
+        el("p", { style: "margin-top:12px" }, "Preview: ", el("strong", {}, adminMoney(1234.5, sample))),
+        el("p", { style: "margin-top:12px" }, el("button", { class: "button button-primary", onclick: async () => {
+          try {
+            await api("/api/admin/store", { method: "PUT", body: JSON.stringify({ currency: { currency: c.currency, currencyCode: c.currencyCode, currencyPosition: c.currencyPosition, currencyDecimals: c.currencyDecimals, currencyLocale: c.currencyLocale } }) });
+            draft = await api("/api/admin/content");
+            storeCache = null;
+            notice("Currency saved. Prices update across the website.");
+            loadStore();
+          } catch (err) { notice(err.message, "error"); }
+        } }, "Save currency"))));
+  }
 
   if (t === "shipping") {
     body = el("div", {},
@@ -2102,7 +2142,7 @@ function dashboard() {
   const stats = [
     { label: "Products", value: d.products.length, sub: `${d.products.filter((p) => p.shop?.enabled).length} for sale`, hash: "products", color: "#2f5bff" },
     { label: "Orders", value: orders.length, sub: `${orders.filter((o) => o.status === "pending").length} waiting`, hash: "orders", color: "#7c3aed" },
-    { label: "Revenue", value: cur + Math.round(revenue).toLocaleString("en-IN"), sub: "excludes cancelled and refunded", hash: "orders", color: "#059669" },
+    { label: "Revenue", value: adminMoney(revenue, d.settings), sub: "excludes cancelled and refunded", hash: "orders", color: "#059669" },
     { label: "Pages", value: d.pages.length, sub: `${pubCount(d.pages)} published`, hash: "pages", color: "#0ea5e9" },
     { label: "Posts", value: d.posts.length, sub: `${pubCount(d.posts)} published`, hash: "posts", color: "#f59e0b" },
     { label: "Services", value: (d.services || []).length, sub: `${pubCount(d.services)} published`, hash: "services", color: "#14b8a6" },
@@ -2265,6 +2305,58 @@ function trashPage(type) {
           if (confirm("Permanently delete everything in the " + labels[type].toLowerCase() + " trash? This cannot be undone.")) act(() => api("/api/admin/trash/empty", { method: "POST", body: JSON.stringify({ type }) }), "Trash emptied.");
         } }, "Empty trash"))
       : null);
+}
+
+// ---------------- Customers (website accounts) ----------------
+let customersCache = null;
+let customersAt = 0;
+let customersTimer = null;
+const onCustomers = () => ((location.hash.replace("#", "").split("/")[0]) || "dashboard") === "customers";
+async function loadCustomers() { customersCache = await api("/api/admin/customers"); customersAt = Date.now(); render(); }
+function customersPage() {
+  if (!customersCache) { loadCustomers().catch((e) => notice(e.message, "error")); return emptyBox("Loading customers…"); }
+  // Refresh when the page is opened, and every 20 seconds while it stays open
+  if (Date.now() - customersAt > 5000) loadCustomers().catch(() => {});
+  if (!customersTimer) customersTimer = setInterval(() => {
+    if (!onCustomers()) { clearInterval(customersTimer); customersTimer = null; return; }
+    loadCustomers().catch(() => {});
+  }, 20000);
+  const list = customersCache;
+  return el("div", {},
+    pageTitle("Customers"),
+    el("div", { class: "dash-head", style: "margin-bottom:8px" },
+      el("span", { class: "description" }, "People who created an account on the website. Deleting an account keeps its orders. Updates automatically."),
+      el("button", { class: "button", onclick: () => loadCustomers().catch(() => {}) }, "Refresh")),
+    list.length
+      ? el("table", { class: "wp-list" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", {}, "Email"), el("th", { style: "width:130px" }, "Phone"), el("th", { style: "width:90px" }, "Orders"), el("th", { style: "width:130px" }, "Total spent"), el("th", { style: "width:120px" }, "Joined"), el("th", { style: "width:80px" }, ""))),
+          el("tbody", {}, list.map((c) => el("tr", {},
+            el("td", {}, el("strong", {}, c.name)),
+            el("td", {}, c.email),
+            el("td", {}, c.phone || "—"),
+            el("td", {}, String(c.orders)),
+            el("td", {}, orderMoney(c.spent)),
+            el("td", { class: "nowrap" }, new Date(c.created).toLocaleDateString("en-GB")),
+            el("td", {}, el("button", { class: "link-delete", onclick: async () => {
+              if (!confirm("Delete the account for " + c.email + "? Their orders are kept, but the account cannot be used again.")) return;
+              try { await api("/api/admin/customers/" + c.id, { method: "DELETE" }); notice("Account deleted."); loadCustomers(); }
+              catch (e) { notice(e.message, "error"); }
+            } }, "Delete"))))))
+      : emptyBox("No customers yet. Customers appear here when they create an account on the website."));
+}
+
+// ---------------- Contact page: address and map ----------------
+function contactEditor(item) {
+  item.contact = item.contact || {};
+  const c = item.contact;
+  const mark = () => touch("pages");
+  return postbox("Address and map",
+    el("p", { class: "description", style: "margin-bottom:10px" }, "Shown on the Contact us page. Leave the address empty to use the one in Settings > Contact & Footer."),
+    formTable(
+      ["Address", areaIn(c.address, (v) => { c.address = v; mark(); }, { rows: 3, class: "wide" })],
+      ["Map location", textIn(c.mapQuery, (v) => { c.mapQuery = v; mark(); }, { class: "wide", placeholder: "Place name or address to show on the map" }), "Leave empty to show the address above."],
+      ["Map embed link (optional)", textIn(c.mapEmbed, (v) => { c.mapEmbed = v; mark(); }, { class: "wide", placeholder: "https://www.google.com/maps/embed?pb=…" }), "For an exact pin: in Google Maps choose Share > Embed a map, and paste the link from src=\"…\". Overrides the location above."],
+      ["Map height (px)", textIn(String(c.mapHeight || 360), (v) => { c.mapHeight = Math.max(200, Math.min(900, Math.floor(Number(v) || 360))); mark(); }, { class: "narrow" })]));
 }
 
 // ---------------- Enquiries
