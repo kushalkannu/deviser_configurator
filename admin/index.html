@@ -1101,6 +1101,16 @@ function libraryBar(g, rerender) {
 let mediaCache = null;
 let mediaSelected = null;
 let mediaFilter = "all";
+let mediaUse = "all";
+let mediaSort = "newest";
+const MEDIA_SORTS = {
+  newest: (a, b) => new Date(b.date) - new Date(a.date),
+  oldest: (a, b) => new Date(a.date) - new Date(b.date),
+  name: (a, b) => a.name.localeCompare(b.name),
+  nameDesc: (a, b) => b.name.localeCompare(a.name),
+  largest: (a, b) => b.size - a.size,
+  smallest: (a, b) => a.size - b.size,
+};
 async function loadMedia() {
   const r = await api("/api/admin/media");
   mediaCache = r.items;
@@ -1113,7 +1123,12 @@ function mediaPage() {
   }
   const items = mediaCache;
   const count = (f) => (f === "all" ? items.length : items.filter((i) => i.source === f).length);
-  const shown = items.filter((i) => mediaFilter === "all" || i.source === mediaFilter);
+  const shown = items
+    .filter((i) => (mediaFilter === "all" || i.source === mediaFilter))
+    .filter((i) => mediaUse === "all" || (mediaUse === "used" ? i.uses.length > 0 : i.uses.length === 0))
+    .sort(MEDIA_SORTS[mediaSort]);
+  const useSel = selectIn(mediaUse, [["all", "All files"], ["used", "In use"], ["unused", "Not in use"]], (v) => { mediaUse = v; render(); });
+  const sortSel = selectIn(mediaSort, [["newest", "Newest first"], ["oldest", "Oldest first"], ["name", "Name A–Z"], ["nameDesc", "Name Z–A"], ["largest", "Largest first"], ["smallest", "Smallest first"]], (v) => { mediaSort = v; render(); });
   const sel = items.find((i) => i.url === mediaSelected) || null;
 
   const uploadInput = el("input", { type: "file", accept: "image/*", multiple: true, class: "hidden" });
@@ -1150,7 +1165,7 @@ function mediaPage() {
   return el("div", {},
     el("h1", {}, "Media"),
     drop,
-    filters,
+    el("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px" }, filters, useSel, sortSel),
     el("div", { class: "edit-layout" }, el("div", {}, grid), el("div", { class: "side" }, side)));
 }
 
